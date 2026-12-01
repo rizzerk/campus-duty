@@ -1,4 +1,5 @@
 {
+	"_note": "Regulars: each appearance is keyed by day. slot = their place in line (after the opening). problem = list of problems their line is about; leave it out to keep whatever the slot's student had. problem_chance = share of seeds they have that problem; on the rest they come clean. visit = list of visits that fit the line (first_year only suits year 1, graduation_clearance only year 4; a visit no earlier day has taught fails the tests); without it, any of the day's visits that suits their year. course = list of course codes from their own program and year that the line names; needs an enroll_subject or add_subject visit. force_no_id = they come without an ID card. ceb and en = the line, with {course}, {section} and {id} filled in. Always lists, even for one item.",
 	"onboarding": {
 		"welcome": "Ma'am Lorna: “Maayong buntag! Welcome to Window 3. Start by pressing S (or dragging the Student ID onto the reader) to open ISMIS.”",
 		"after_scan_clean": "Ma'am Lorna: “Compare the paper checklist with the ISMIS Record tab. Every item is Attached and matches—press 1 (Approve), then Space to hand the papers back.”",
@@ -245,17 +246,20 @@
 				},
 				"6": {
 					"slot": 3,
+					"visit": ["enroll_subject"],
 					"ceb": "Jericho (#112) balik! Grabe ang Open Market, nag-unhanay mi sa akong mga blockmate!",
 					"en": "Jericho (#112) back again! Open Market is wild, my blockmates and I are racing for slots!"
 				},
 				"8": {
 					"slot": 5,
+					"visit": ["add_subject"],
 					"ceb": "Last adjustment na gyud ni nako, promise! Kon ma-okay ni, librehon tika og banana cue sa gawas.",
 					"en": "This is my very last adjustment, I promise! If this goes through, I owe you banana cue outside."
 				},
 				"9": {
 					"slot": 4,
 					"problem": ["wrong_department"],
+					"visit": ["add_subject"],
 					"ceb": "Ingon ko gahapon last na to... pero extension man karon, di ba? Usa na lang gyud, palihug!",
 					"en": "I said yesterday was my last one... but it's extension day, right? Just one more, please!"
 				}
@@ -279,6 +283,7 @@
 				},
 				"5": {
 					"slot": 6,
+					"visit": ["enrollment_payment"],
 					"ceb": "Nakit-an na nako akong ID sa T-shirt pocket—ay, para diay ni sa akong manghod nga freshman!",
 					"en": "I finally found my ID in my shirt pocket—oh wait, today I'm helping with freshman papers!"
 				},
@@ -309,11 +314,15 @@
 					"slot": 5,
 					"problem": ["inc_prereq"],
 					"problem_chance": 0.5,
+					"visit": ["enroll_subject"],
+					"course": ["ACC 211", "ACC 221"],
 					"ceb": "Mae (#118) balik! Gi-double check na nako akong prereqs sa Grades tab, kompleto gyud unta ni.",
 					"en": "Mae (#118) again! I double-checked my prereqs for the Grades tab—this should be in order."
 				},
 				"7": {
 					"slot": 6,
+					"visit": ["add_subject"],
+					"course": ["ACC 211", "ACC 221"],
 					"ceb": "Mag-add pa ko og usa ka Accounting subject para sa akong scholarship maintaining load!",
 					"en": "I'm adding one more Accounting subject to meet my scholarship maintaining load!"
 				}
