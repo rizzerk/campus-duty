@@ -4,6 +4,9 @@ extends SceneTree
 const SEEDS := 30
 
 var _failures: int = 0
+## Every student in a built shift (line, then arrivals), by "day:seed", so the tests that look
+## at the same shifts build each one once. Nothing here changes a student.
+var _shifts: Dictionary = {}
 
 
 func _init() -> void:
@@ -21,6 +24,7 @@ func _init() -> void:
 	_test_regulars_get_their_problem()
 	_test_regular_brings_their_department()
 	_test_regulars_fit_their_program()
+	_test_regulars_fit_their_visit()
 	_test_shift_line_keeps_streak_cap()
 	print("line_director: %s" % ("PASS" if _failures == 0 else "%d FAILED" % _failures))
 	quit(1 if _failures > 0 else 0)
@@ -225,10 +229,7 @@ func _test_shift_uses_director() -> void:
 func _test_no_student_twice() -> void:
 	for seed_value in range(1, SEEDS + 1):
 		for day in range(2, _last_day() + 1):
-			var shift := ShiftState.new(day, seed_value)
-			var everyone: Array = shift.line.duplicate()
-			for arrival: Dictionary in shift._arrivals:
-				everyone.append(arrival["student"])
+			var everyone := _everyone(day, seed_value)
 			var seen := {}
 			var twice := false
 			for student: Dictionary in everyone:
@@ -256,10 +257,7 @@ func _test_regulars_get_their_problem() -> void:
 			for seed_value in range(1, SEEDS + 1):
 				var wanted := ShiftEvents.regular_problems(appearance, day, seed_value, int(regular["number"]))
 				outcomes[wanted == [""]] = true
-				var shift := ShiftState.new(day, seed_value)
-				var everyone: Array = shift.line.duplicate()
-				for arrival: Dictionary in shift._arrivals:
-					everyone.append(arrival["student"])
+				var everyone := _everyone(day, seed_value)
 				for student: Dictionary in everyone:
 					if student.get("regular_id", "") == regular["id"]:
 						total += 1
@@ -278,10 +276,7 @@ func _test_regulars_get_their_problem() -> void:
 		if GameData.day(day).get("departments", []).is_empty():
 			continue
 		for seed_value in range(1, SEEDS + 1):
-			var shift := ShiftState.new(day, seed_value)
-			var everyone: Array = shift.line.duplicate()
-			for arrival: Dictionary in shift._arrivals:
-				everyone.append(arrival["student"])
+			var everyone := _everyone(day, seed_value)
 			for student: Dictionary in everyone:
 				_check(student["problems"].has("wrong_department") == StudentGen.outside_departments(student), "day %d seed %d #%s department and turn-away agree" % [day, seed_value, student.get("number", "?")])
 
@@ -366,17 +361,91 @@ func _test_regulars_fit_their_program() -> void:
 	_check(student["priority"] == "pwd", "a regular's own priority from data is kept")
 
 
+## Each regular's beat lands on a visit that fits what they say and their year: an appearance's
+## "visit" list when it has one, never a first-year visit for an upperclassman, and the course its
+## "course" list names (issues #32, #43). The data itself is checked first, so a beat Torcy adds
+## with a visit that can't work fails here with the reason.
+func _test_regulars_fit_their_visit() -> void:
+	var total := 0
+	var fitting := 0
+	for regular: Dictionary in GameData.json("events")["regulars"]:
+		var year := int(regular["year"])
+		var this_year: Array = StudentGen.program_info(regular["program"])["courses"][str(year)].map(func(c: Dictionary) -> String: return c["code"])
+		for day_key: String in regular["appearances"]:
+			var day := int(day_key)
+			var appearance: Dictionary = regular["appearances"][day_key]
+			var where := "%s day %d" % [regular["name"], day]
+			var visits := ShiftEvents.regular_visits(appearance, regular, day)
+			_check(not visits.is_empty(), where + " has a visit that fits year %d (add a \"visit\" list)" % year)
+			for visit: String in visits:
+				_check(StudentGen.visit_fits_year(visit, year), where + " visit %s fits year %d" % [visit, year])
+				_check(_taught_by(visit, day), where + " visit %s is one the player has seen by then" % visit)
+			for problem: String in appearance.get("problem", []):
+				_check(visits.any(func(visit: String) -> bool: return GameData.problem(problem)["visits"].has(visit)), where + " problem %s can happen on one of %s" % [problem, visits])
+			var courses: Array = appearance.get("course", [])
+			for code: String in courses:
+				_check(this_year.has(code), where + " course %s is a year %d %s course" % [code, year, regular["program"]])
+			if not courses.is_empty():
+				_check(visits.all(func(visit: String) -> bool: return visit in ["enroll_subject", "add_subject"]), where + " names a course, so every visit requests one")
+			for seed_value in range(1, SEEDS + 1):
+				var s := _regular_in_shift(day, seed_value, regular["id"])
+				if s.is_empty():
+					continue
+				total += 1
+				var ok := _fits(visits.has(s["visit"]), "%s seed %d visit %s is one of %s" % [where, seed_value, s["visit"], visits])
+				ok = _fits(StudentGen.visit_fits_year(s["visit"], year), "%s seed %d visit %s fits year %d" % [where, seed_value, s["visit"], year]) and ok
+				if not courses.is_empty():
+					ok = _fits(courses.has(s["request"].get("course", "")), "%s seed %d requests one of %s" % [where, seed_value, courses]) and ok
+				if ok:
+					fitting += 1
+	_check(total > 0 and fitting == total, "regulars land on a visit that fits their line (%d of %d)" % [fitting, total])
+	# The year rule itself.
+	_check(not StudentGen.visit_fits_year("first_year", 3) and StudentGen.visit_fits_year("first_year", 1), "a first-year visit is for first years only")
+	_check(not StudentGen.visit_fits_year("graduation_clearance", 2) and StudentGen.visit_fits_year("graduation_clearance", 4), "a graduation clearance is for fourth years only")
+	_check(StudentGen.visit_fits_year("add_subject", 2), "other visits suit any year")
+	# Without a "visit" list an upperclassman still never gets a first-year visit (day 6 has them).
+	var upper := { "year": 3, "program": "BSIT" }
+	var day_visits: Array = GameData.day(6)["visits"].keys()
+	var open := ShiftEvents.regular_visits({}, upper, 6)
+	_check(day_visits.has("first_year") and not open.has("first_year") and not open.is_empty(), "with no visit list, a year-3 regular gets day 6's visits minus first_year (got %s)" % [open])
+	# Moving to a new visit keeps only the problems that can happen there.
+	var kept := ShiftEvents._problems_allowed_on(["identity_mismatch", "ismis_login", "unpaid_balance"], "enroll_subject")
+	_check(kept == ["unpaid_balance"], "on an enrollment visit only unpaid_balance is kept (got %s)" % [kept])
+	# And never a problem whose required problem is gone: identity_mismatch needs ismis_login.
+	var orphan := ShiftEvents._problems_allowed_on(["identity_mismatch", "unpaid_balance"], "first_year")
+	_check(orphan == ["unpaid_balance"], "identity_mismatch without ismis_login is dropped (got %s)" % [orphan])
+	_check(ShiftEvents._visit_for(["enrollment_payment", "enroll_subject"], ["closed_section"]) == "enroll_subject", "the visit picked is one the problems can happen on")
+
+
 func _fits(ok: bool, what: String) -> bool:
 	_check(ok, what)
 	return ok
 
 
+## Has some day up to this one had this visit in its mix, so the player has seen its papers?
+func _taught_by(visit: String, day: int) -> bool:
+	for number in range(int(GameData.json("days")["first_day"]), day + 1):
+		if GameData.day(number)["visits"].has(visit):
+			return true
+	return false
+
+
+## Every student in the shift for this day and seed: those already in line, then the arrivals.
+## Built once and shared between tests.
+func _everyone(day: int, seed_value: int) -> Array:
+	var key := "%d:%d" % [day, seed_value]
+	if not _shifts.has(key):
+		var shift := ShiftState.new(day, seed_value)
+		var everyone: Array = shift.line.duplicate()
+		for arrival: Dictionary in shift._arrivals:
+			everyone.append(arrival["student"])
+		_shifts[key] = everyone
+	return _shifts[key]
+
+
 ## The regular's student in a shift's line, or {} if they are not in it.
 func _regular_in_shift(day: int, seed_value: int, regular_id: String) -> Dictionary:
-	var shift := ShiftState.new(day, seed_value)
-	var everyone: Array = shift.line.duplicate()
-	for arrival: Dictionary in shift._arrivals:
-		everyone.append(arrival["student"])
+	var everyone := _everyone(day, seed_value)
 	for student: Dictionary in everyone:
 		if student.get("regular_id", "") == regular_id:
 			return student
@@ -386,12 +455,9 @@ func _regular_in_shift(day: int, seed_value: int, regular_id: String) -> Diction
 ## The line the player meets (after regulars are placed) still keeps runs at two whenever the mix
 ## allows it. Day 4 seeds 95 and 134 once made three in a row when a regular's problem was swapped in.
 func _test_shift_line_keeps_streak_cap() -> void:
-	for day in [3, 4, 7]:
+	for day in [3, 4, 5, 6, 7, 8, 9]:
 		for seed_value: int in range(1, SEEDS + 1) + [95, 134]:
-			var shift := ShiftState.new(day, seed_value)
-			var everyone: Array = shift.line.duplicate()
-			for arrival: Dictionary in shift._arrivals:
-				everyone.append(arrival["student"])
+			var everyone := _everyone(day, seed_value)
 			var counts := {}
 			for student: Dictionary in everyone:
 				var key := LineDirector.problem_class(student)

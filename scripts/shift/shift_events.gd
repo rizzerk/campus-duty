@@ -88,8 +88,11 @@ static func onboarding_banner(student: Dictionary, stage: String) -> String:
 
 ## Weaves recurring regulars (#112 Jericho, #104 Carlo, #118 Mae) and special customer moments
 ## into the Day 2+ queue. A regular whose beat names a problem gets a student who has it (moved
-## or generated); otherwise problems and paper validity are left as they are. The slot's student
-## is then rebuilt from the regular's own program and year, keeping the same visit and problems.
+## or generated); otherwise the slot's problems are kept. The slot's student is then rebuilt from
+## the regular's own program and year, on a visit that fits them (the appearance's "visit" list,
+## or any of the day's visits that suits their year) and, when the appearance has a "course" list,
+## requesting one of those courses. Moving to another visit drops the problems that can't happen
+## on it. See _student_for_regular.
 static func apply_daily_flavor(arrivals: Array, day: int, base_seed: int) -> void:
 	if day <= 1 or arrivals.is_empty():
 		return
@@ -108,7 +111,7 @@ static func apply_daily_flavor(arrivals: Array, day: int, base_seed: int) -> voi
 		_bring_problem_to(arrivals, slot, problems, day, used_slots, search)
 		var own_range := LineDirector.REGULAR_RANGE + regulars.size() + r
 		var opening := 1 + LineDirector.new_problems(day).size()
-		var own := {} if slot < opening else _student_for_regular(arrivals[slot]["student"], regular, day, base_seed, own_range)
+		var own := {} if slot < opening else _student_for_regular(arrivals[slot]["student"], regular, appearance, day, base_seed, own_range)
 		if not own.is_empty():
 			arrivals[slot]["student"] = own
 		var student: Dictionary = arrivals[slot]["student"]
@@ -219,24 +222,61 @@ static func _run_through(arrivals: Array, slot: int) -> int:
 	return run
 
 
-## The student a regular should be in this slot: the same visit and problems as the student there
-## now, built from the regular's own program and year, so their grades, courses, schedule,
-## advisers and consultation slip all fit them. {} when the student there already has the
-## regular's program and year, or (very rarely) no seed in the block gives the same problems; the
-## regular then takes the slot's student as is. wrong_department follows the regular's program.
-static func _student_for_regular(current: Dictionary, regular: Dictionary, day: int, base_seed: int, range_index: int) -> Dictionary:
+## The visits a regular's beat may land on: the appearance's "visit" list when it has one (the
+## line names what they came for), otherwise the day's visits that suit the regular's year.
+static func regular_visits(appearance: Dictionary, regular: Dictionary, day: int) -> Array:
+	if appearance.has("visit"):
+		return appearance["visit"].duplicate()
+	var year := int(regular["year"])
+	return GameData.day(day)["visits"].keys().filter(func(visit: String) -> bool: return StudentGen.visit_fits_year(visit, year))
+
+
+## The student a regular should be in this slot, built from the regular's own program and year so
+## their grades, courses, schedule, advisers and consultation slip all fit them. The visit is the
+## slot's when it is one regular_visits allows, otherwise the first allowed visit that every one of
+## the slot's problems can happen on (or, failing that, the first allowed visit, keeping only the
+## problems it allows). An appearance's "course" list narrows the requested course too. Returns {}
+## when the student there already fits, or (very rarely) no seed in the block gives the same
+## problems and course; the regular then takes the slot's student as is. wrong_department follows
+## the regular's program.
+static func _student_for_regular(current: Dictionary, regular: Dictionary, appearance: Dictionary, day: int, base_seed: int, range_index: int) -> Dictionary:
 	var program := str(regular["program"])
 	var year := int(regular["year"])
-	if StudentGen.program_info(program).is_empty() or (current["program"] == program and int(current["year"]) == year):
+	if StudentGen.program_info(program).is_empty():
 		return {}
+	var visits := regular_visits(appearance, regular, day)
+	var courses: Array = appearance.get("course", [])
+	var visit := str(current["visit"])
 	var wanted := _problems_besides_department(current)
-	var pin := { "program": program, "year": year, "visit": current["visit"], "problems": wanted }
+	if not visits.is_empty() and not visits.has(visit):
+		visit = _visit_for(visits, wanted)
+		wanted = _problems_allowed_on(wanted, visit)
+	var course_fits := courses.is_empty() or courses.has(current["request"].get("course", ""))
+	if current["program"] == program and int(current["year"]) == year and visit == current["visit"] and course_fits:
+		return {}
+	var pin := { "program": program, "year": year, "visit": visit, "problems": wanted }
 	var first := LineDirector.search_start(day, base_seed, range_index)
 	for j in LineDirector.SEARCH_LIMIT:
 		var student := StudentGen.make(first + j, day, [], pin)
-		if _problems_besides_department(student) == wanted:
+		if _problems_besides_department(student) != wanted:
+			continue
+		if courses.is_empty() or courses.has(student["request"].get("course", "")):
 			return student
 	return {}
+
+
+## The first of these visits that every one of the problems can happen on, else the first visit.
+static func _visit_for(visits: Array, problems: Array) -> String:
+	for visit: String in visits:
+		if problems.all(func(id: String) -> bool: return GameData.problem(id)["visits"].has(visit)):
+			return visit
+	return str(visits[0])
+
+
+## The problems that can happen on this visit, dropping any whose required problem was dropped.
+static func _problems_allowed_on(problems: Array, visit: String) -> Array:
+	var kept: Array = problems.filter(func(id: String) -> bool: return GameData.problem(id)["visits"].has(visit))
+	return kept.filter(func(id: String) -> bool: return GameData.problem(id).get("requires", []).all(func(needed: String) -> bool: return kept.has(needed)))
 
 
 static func _problems_besides_department(student: Dictionary) -> Array:

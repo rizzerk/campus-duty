@@ -138,6 +138,18 @@ static func _pick_program(rng: RandomNumberGenerator, day: Dictionary, visit: St
 	return _pick(rng, pool if not pool.is_empty() else programs)
 
 
+## Can a student in this year come on this visit? A first-year visit (admission slip, first login)
+## is for first years only, and a graduation clearance for fourth years; any other visit suits
+## anyone. Regulars keep their own year, so their visit has to fit it (issue #43).
+static func visit_fits_year(visit: String, year: int) -> bool:
+	match visit:
+		"first_year":
+			return year == 1
+		"graduation_clearance":
+			return year == 4
+	return true
+
+
 ## The program with this code from students.json, or {} if there is none.
 static func program_info(code: String) -> Dictionary:
 	for program: Dictionary in GameData.json("students")["programs"]:
