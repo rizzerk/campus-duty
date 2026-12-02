@@ -4,6 +4,9 @@ extends RefCounted
 ## from audio/bgm/. A track can have stems (BGM_LAYERS) that play with it in sync and join one by
 ## one, like the shift music while the player is in the zone. Uses a lazy pool of AudioStreamPlayers attached to the root viewport so
 ## overlapping sounds never cut each other off, and works while paused or in tests.
+## Sounds are read straight from the .wav files, so every one uses the "Keep File (exported as
+## is)" importer, or exports have no sound (tests/test_audio.gd checks). A new sound goes in
+## SOUND_IDS or BGM_IDS and is played through here, never dropped into a scene.
 
 const SOUND_IDS := [
 	"click",
