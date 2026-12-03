@@ -138,6 +138,19 @@ Open `project.godot` in Godot 4 and press F5. The rules, generator, save and ach
 GODOT="/path/to/Godot_v4.7.1-stable_win64.exe" sh tests/run_tests.sh
 ```
 
+### On an Android phone
+
+The game exports to Android (held sideways, Android 16 target). One-time setup per computer:
+
+1. In Godot, **Editor → Manage Export Templates**, install the templates for your Godot version (they include Android).
+2. Install the Android SDK (Android Studio's SDK Manager is easiest) and JDK 17.
+3. In **Editor Settings → Export → Android**, set the Android SDK path and the Java SDK path. Godot makes its own debug keystore.
+4. On the phone, open **Settings → About phone** and tap **Build number** 7 times to unlock Developer options. Then turn on **Developer options → USB debugging**, plug it in and accept the prompt.
+
+Then build and install with `sh tools/android.sh install`, or just build with `sh tools/android.sh` and copy `build/android/campus-duty-debug.apk` to the phone (the phone asks you to allow installing unknown apps from your file manager). From the editor, the Android button at the top right runs the game straight on a plugged-in phone. On Windows, set `GODOT` and `ADB` first, as for the tests above.
+
+The APK is for arm64 phones (nearly every phone from the last several years). Each computer signs with its own debug key, so a phone that has a copy from Razel's laptop must uninstall it before installing one from Zsof's, and uninstalling deletes the saves on that phone. Share the debug APK directly, never as a public download.
+
 ## Team
 
 | Person | Role |

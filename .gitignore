@@ -1,6 +1,15 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+/build/
+
+# Signing keys and app builds never go in git, wherever they are made
+*.keystore
+*.jks
+*.apk
+*.aab
+*.idsig
+export_credentials.cfg
 
 # macOS
 .DS_Store
