@@ -73,7 +73,7 @@ There are 24 in all. Unlocks and lifetime counters are kept across seasons and r
 **For the team:**
 - Names, descriptions, badge text and goals live in `data/achievements.json`, so they can be reworded or rebalanced without touching code.
 - An entry with `stat` and `goal` becomes a lifetime achievement on its own. Any other entry also needs a rule in `scripts/rules/achievement_rules.gd`.
-- Badges are drawn as text on gold squares in `scripts/ui/achievement_badge.gd` until pixel-art icons replace them.
+- Each badge is an SVG in `art/achievements/`, named after its achievement id and drawn from the Window 3 Badge Kit. Godot imports them at 2x (264px) with mipmaps so they stay crisp at 56–60px. Unearned badges are the same art greyed out by `scripts/ui/badge_locked.gdshader`; secret ones also show a "?". A new achievement needs its SVG (the tests check), and its import settings copied from an existing badge's `.import` file.
 
 ## The season (10 days)
 
