@@ -66,8 +66,9 @@ static func after_decision(history: Array, context: Dictionary = {}) -> Array:
 
 
 ## Achievements earned when a shift ends. `season` holds "stars" (the season's total so far)
-## and "last_day" (this was the season's final day).
-static func after_shift(summary: Dictionary, history: Array, day: int, season: Dictionary = {}) -> Array:
+## and "last_day" (this was the season's final day). The shift's history isn't used yet, but
+## stays in the signature so every achievement check takes the same arguments.
+static func after_shift(summary: Dictionary, _history: Array, day: int, season: Dictionary = {}) -> Array:
 	var earned: Array = []
 	if summary["reason"] == "patience":
 		earned.append("lorna_takes_over")
