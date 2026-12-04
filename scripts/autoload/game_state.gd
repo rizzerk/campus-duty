@@ -23,6 +23,8 @@ var base_seed: int = 1
 var last_summary: Dictionary = {}
 var last_history: Array = []
 var results: Dictionary = {}
+## Desk upgrades bought this season (Upgrades ids, in the order bought).
+var upgrades: Array = []
 ## The save slot this season is written to, 1 to SaveSlots.SLOTS, or 0 for a season that isn't
 ## saved (a debug jump).
 var slot: int = 0
@@ -39,6 +41,7 @@ func start_new_game(seed_value: int = 0, in_slot: int = 0) -> void:
 	base_seed = seed_value if seed_value > 0 else randi_range(1, 99999)
 	day = int(GameData.days()["first_day"])
 	results.clear()
+	upgrades.clear()
 	save_game()
 	go_to("calendar")
 
@@ -57,6 +60,7 @@ func prepare_quick_season() -> void:
 	base_seed = maxi(1, int(GameData.days().get("seed", 1)))
 	day = int(GameData.days()["first_day"])
 	results.clear()
+	upgrades.clear()
 	last_summary = {}
 	last_history = []
 
@@ -80,6 +84,7 @@ func continue_game(from_slot: int) -> bool:
 	day = save["day"]
 	base_seed = save["seed"]
 	results = save["results"]
+	upgrades = save["upgrades"]
 	last_summary = {}
 	last_history = []
 	go_to("evaluation" if save["complete"] else "calendar")
@@ -99,7 +104,7 @@ func choose_new_season() -> void:
 ## Writes the season to its slot. A failed write keeps the last good save and only warns.
 func save_game() -> void:
 	if SaveSlots.valid_slot(slot):
-		SaveSlots.write(slot, SaveSlots.pack(day, base_seed, results, int(Time.get_unix_time_from_system())))
+		SaveSlots.write(slot, SaveSlots.pack(day, base_seed, results, int(Time.get_unix_time_from_system()), upgrades))
 
 
 func start_shift() -> void:
@@ -127,6 +132,16 @@ func season_stars() -> int:
 	for number: int in results:
 		total += int(results[number].get("stars", 0))
 	return total
+
+
+## Buys a desk upgrade with the season's stars and saves straight away. False if it can't be
+## bought (already owned, or not enough stars left).
+func buy_upgrade(id: String) -> bool:
+	if not Upgrades.can_buy(id, results, upgrades):
+		return false
+	upgrades = Upgrades.buy(id, results, upgrades)
+	save_game()
+	return true
 
 
 ## After the last day the Freedom Wall opens the evaluation instead, and a new season goes
@@ -182,7 +197,9 @@ static func press_escape() -> void:
 ## day for playtesting. Returns true when it took over, so the splash can skip its intro.
 ## --day is required, even with --scene=evaluation (which plays out a made-up season, see
 ## DebugSeason, and opens the end-of-season evaluation). Add --quick for the Quick Season's days
-## (its own seed unless --seed is given).
+## (its own seed unless --seed is given). --rewards gives the days before today made-up stars and
+## opens the Rewards pop-up; --upgrades=a,b starts with those desk upgrades bought (if the stars
+## cover them).
 func debug_jump() -> bool:
 	if not OS.is_debug_build():
 		return false
@@ -198,6 +215,7 @@ func debug_jump() -> bool:
 	var seed_text := String(args.get("seed", ""))
 	base_seed = maxi(1, seed_text.to_int()) if seed_text.is_valid_int() else maxi(1, int(days.get("seed", 1)))
 	results.clear()
+	upgrades.clear()
 	var scene := String(args.get("scene", "window"))
 	if scene not in DEBUG_SCENES:
 		scene = "window"
@@ -209,6 +227,15 @@ func debug_jump() -> bool:
 		results = DebugSeason.make(args)
 		last_summary = results.get(day, {})
 		last_history = []
+	if scene != "evaluation" and (args.has("rewards") or args.has("upgrades")):
+		# Stars to spend: the made-up season's days played so far (today too, after its shift).
+		var season := DebugSeason.make(args)
+		var played := {}
+		for number: int in season:
+			if number < day or (number == day and scene == "freedom_wall"):
+				played[number] = season[number]
+		results = played
+		upgrades = Upgrades.clean(Array(String(args.get("upgrades", "")).split(",", false)), results)
 	# tests/smoke.sh looks for this line to know the jump really happened.
 	print("debug_jump: %sday %d seed %d -> %s" % ["quick " if GameData.is_quick() else "", day, base_seed, scene])
 	go_to(scene)

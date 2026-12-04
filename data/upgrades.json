@@ -1,0 +1,41 @@
+{
+	"_note": "Desk upgrades, bought with stars from the Rewards pop-up on the calendar, the memo and the Freedom Wall (scripts/rules/upgrades.gd, scenes/day/rewards_popup.gd). Each upgrade is bought once and stays for the rest of the season. cost is in stars. effect keys: bench_seats (extra Hold bench seats), drain_scale (multiplies how fast the line's patience drains), reset_autofill (the ISMIS reset tool types the student number). art names the picture in art/upgrades/. screen holds the pop-up's own text; balance can use {stars}, short {missing}. button is the corner button that opens it.",
+	"screen": {
+		"title": "REWARDS",
+		"subtitle": "Spend your stars on desk upgrades. They stay for the rest of the season.",
+		"balance": "{stars} to spend",
+		"buy": "Buy",
+		"owned": "On your desk",
+		"short": "Need {missing} more",
+		"desk": "Your desk",
+		"empty_desk": "Nothing new on the desk yet.",
+		"button": "R  Rewards",
+		"close": "Esc  Close"
+	},
+	"upgrades": [
+		{
+			"id": "barcode_scanner",
+			"name": "Barcode scanner",
+			"cost": 3,
+			"text": "Scan their ID and the ISMIS reset tool types the student number for you.",
+			"art": "barcode_scanner",
+			"effect": { "reset_autofill": true }
+		},
+		{
+			"id": "folding_chair",
+			"name": "Folding chair",
+			"cost": 4,
+			"text": "One more seat on the Hold bench, for four students instead of three.",
+			"art": "folding_chair",
+			"effect": { "bench_seats": 1 }
+		},
+		{
+			"id": "desk_fan",
+			"name": "Desk fan",
+			"cost": 5,
+			"text": "Keeps the line cool: their patience drains 10% slower.",
+			"art": "desk_fan",
+			"effect": { "drain_scale": 0.9 }
+		}
+	]
+}

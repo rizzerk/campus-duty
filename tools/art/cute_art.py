@@ -1,4 +1,5 @@
-"""Draws the cute pieces for the Freedom Wall (art/wall/) and the season calendar (art/calendar/).
+"""Draws the cute pieces for the Freedom Wall (art/wall/), the season calendar (art/calendar/) and
+the desk upgrades (art/upgrades/).
 
 Same 3x pixel art as window_art.py, built on its Canvas. Small sprites and stickers are written as
 text grids below (one letter per art pixel, see COLORS), then cut out like die-cut stickers: a
@@ -21,6 +22,7 @@ from window_art import CLEAR, CREAM, INK, Canvas, drop_shadow, hex_color  # noqa
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "art")
 WALL = os.path.join(ROOT, "wall")
 CALENDAR = os.path.join(ROOT, "calendar")
+UPGRADES = os.path.join(ROOT, "upgrades")
 
 WHITE = (255, 255, 255, 255)
 
@@ -50,6 +52,7 @@ COLORS = {
     "n": hex_color("c98f55"),
     "N": hex_color("7a5230"),
     "q": hex_color("9fd0e8"),
+    "d": hex_color("4a5560"),
 }
 
 
@@ -482,6 +485,101 @@ def sparkle():
     from_grid(rows).save("sparkle.png", out=CALENDAR)
 
 
+# --- Desk upgrades ------------------------------------------------------------------------------
+
+def outlined(art):
+    """A dark outline round the art and a soft shadow under it, for things that sit on the desk."""
+    canvas = Canvas(art.width + 2, art.height + 3)
+    solid = {(x, y) for y in range(art.height) for x in range(art.width) if art.pixels[y][x][3] > 0}
+    shadow = (INK[0], INK[1], INK[2], 70)
+    bottom = max(y for _, y in solid)
+    feet = [x for x, y in solid if y == bottom]
+    for x in range(min(feet) - 1, max(feet) + 4):
+        canvas.set(x + 1, bottom + 3, shadow)
+    for x, y in solid:
+        for dx, dy in [(1, 0), (-1, 0), (0, 1), (0, -1)]:
+            canvas.set(x + 1 + dx, y + 1 + dy, INK)
+    for x, y in solid:
+        canvas.set(x + 1, y + 1, art.pixels[y][x])
+    return canvas
+
+
+def desk_fan():
+    """A little pastel desk fan: a round cage with three blades, on a stand."""
+    art = Canvas(20, 22)
+    cx, cy = 9.5, 8.5
+    blade, blade_dark = COLORS["b"], COLORS["B"]
+    for y in range(18):
+        for x in range(20):
+            d = math.hypot(x - cx, y - cy)
+            if d <= 8.6:
+                art.set(x, y, hex_color("e9f4fb"))
+                angle = math.atan2(y - cy, x - cx)
+                petal = math.cos(3 * angle)
+                if d <= 6.8 and petal > 0.25:
+                    art.set(x, y, blade if petal < 0.8 else blade_dark)
+                if 7.4 < d <= 8.6:
+                    art.set(x, y, COLORS["S"])
+                elif d > 2.0 and d <= 7.4 and (round(math.degrees(angle)) % 45 == 0):
+                    art.set(x, y, COLORS["s"])
+                if d <= 1.8:
+                    art.set(x, y, WHITE)
+    art.rect(9, 17, 10, 19, COLORS["b"])
+    art.rect(5, 20, 14, 21, COLORS["B"])
+    art.rect(6, 20, 13, 20, COLORS["b"])
+    outlined(art).save("desk_fan.png", scale=4, out=UPGRADES)
+
+
+def folding_chair():
+    """A red folding chair: back rest, seat and crossed legs."""
+    rows = [
+        "....rrrrrrrrrrrr....",
+        "....rwwrrrrrrrrr....",
+        "....rrrrrrrrrrrr....",
+        "....RRRRRRRRRRRR....",
+        "....S..........S....",
+        "....S..........S....",
+        "....S..........S....",
+        "...rrrrrrrrrrrrrr...",
+        "...rwwrrrrrrrrrrr...",
+        "...RRRRRRRRRRRRRR...",
+        "....S..........S....",
+        ".....S........S.....",
+        "......S......S......",
+        ".......S....S.......",
+        "........SssS........",
+        "........SssS........",
+        ".......S....S.......",
+        "......S......S......",
+        ".....S........S.....",
+        "....S..........S....",
+        "...SS..........SS...",
+    ]
+    outlined(from_grid(rows)).save("folding_chair.png", scale=4, out=UPGRADES)
+
+
+def barcode_scanner():
+    """A handheld barcode scanner with its red window and a little trigger."""
+    rows = [
+        "....................",
+        "..dddddddddddddd....",
+        ".dsswsssssssssddd...",
+        "rdsssssssssssssdd...",
+        "rdsssssssssssssdd...",
+        "rdddddddddddddddd...",
+        ".........yddssssd...",
+        ".........ydssssdd...",
+        "..........dssssd....",
+        ".........ddssssd....",
+        ".........dssssdd....",
+        ".........dssssd.....",
+        "........ddssssd.....",
+        "........dssssdd.....",
+        "........dddddd......",
+    ]
+    outlined(from_grid(rows)).save("barcode_scanner.png", scale=4, out=UPGRADES)
+
+
 if __name__ == "__main__":
     cork_tile()
     frame()
@@ -501,3 +599,6 @@ if __name__ == "__main__":
     cell()
     ring()
     sparkle()
+    desk_fan()
+    folding_chair()
+    barcode_scanner()

@@ -94,7 +94,7 @@ func _ready() -> void:
 	_unlocked = GameState.unlocked_actions()
 	# The day report only flags what this shift unlocked.
 	Achievements.fresh.clear()
-	shift = ShiftState.new(GameState.day, GameState.base_seed)
+	shift = ShiftState.new(GameState.day, GameState.base_seed, GameState.upgrades)
 	_chatter = LineChatter.new(GameState.base_seed, GameState.day)
 	_sigh_patience = LineChatter.setting("sigh_patience")
 	_build()
@@ -515,7 +515,7 @@ func _open_rulebook() -> void:
 
 ## S11: the password reset tool for freshmen who can't log in.
 func _open_reset_tool() -> void:
-	var tool := ResetTool.open(self, shift.current)
+	var tool := ResetTool.open(self, shift.current, Upgrades.reset_autofill(GameState.upgrades))
 	_menu = tool
 	tool.printed.connect(func() -> void:
 		_menu = null
@@ -1039,7 +1039,7 @@ func _refresh_offices() -> void:
 	var notes := {}
 	for office: String in GameData.json("offices"):
 		notes[office] = OfficeSchedule.detail(shift.day, office, shift.minute)
-	_offices.refresh(shift.offices(), shift.bench, notes)
+	_offices.refresh(shift.offices(), shift.bench, notes, shift.bench_seats())
 
 
 ## Leaves the last verdict on screen for a moment, then the report, or S18 if the line gave up.

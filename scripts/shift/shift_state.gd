@@ -16,6 +16,7 @@ signal shift_ended(reason: String)
 ## tiers in balance.json "zone"), and whether this call broke a run.
 signal streak_changed(streak: int, tier: int, broken: bool)
 
+## Seats on the Hold bench before any desk upgrade (see bench_seats).
 const BENCH_SEATS := 3
 
 var day: int
@@ -55,11 +56,16 @@ var _base_seed: int = 1
 var _calm: float = 1.0
 var _ease_per_tier: float = 0.0
 var _scheduled_events: Array = []
+## Desk upgrades the player owns (Upgrades), which tweak the bench and the patience drain.
+var upgrades: Array = []
+var _drain_scale: float = 1.0
 
 
-func _init(day_number: int, base_seed: int) -> void:
+func _init(day_number: int, base_seed: int, owned_upgrades: Array = []) -> void:
 	day = day_number
 	_base_seed = base_seed
+	upgrades = owned_upgrades.duplicate()
+	_drain_scale = Upgrades.drain_scale(upgrades)
 	patience = GameData.balance("patience_start")
 	_ease_per_tier = float(_zone_settings().get("drain_ease_per_tier", 0.0))
 	var info := GameData.day(day)
@@ -158,7 +164,7 @@ func tick(delta_seconds: float) -> void:
 			_join_line(student)
 	_release_bench()
 	_emit_office_changes()
-	patience -= delta_seconds * (GameData.balance("patience_drain_base") + GameData.balance("patience_drain_per_waiting") * waiting_weight()) * _calm
+	patience -= delta_seconds * (GameData.balance("patience_drain_base") + GameData.balance("patience_drain_per_waiting") * waiting_weight()) * _calm * _drain_scale
 	_check_end()
 
 
@@ -255,8 +261,9 @@ func skip_wait() -> float:
 		return 0.0
 	var skipped := target - minute
 	var seconds := skipped * GameData.balance("shift_seconds") / GameData.balance("shift_minutes")
-	# As tick() would have drained it: the base rate, eased while the player is in the zone.
-	patience -= seconds * GameData.balance("patience_drain_base") * _calm
+	# As tick() would have drained it: the base rate, eased while the player is in the zone (and
+	# by the desk fan).
+	patience -= seconds * GameData.balance("patience_drain_base") * _calm * _drain_scale
 	minute = target
 	tick(0.0)
 	return skipped
@@ -292,8 +299,13 @@ func mistake_penalty() -> float:
 	return float(GameData.day(day).get("patience_mistake_penalty", GameData.balance("patience_mistake_penalty")))
 
 
+## Seats on the Hold bench: three, plus one with the folding chair.
+func bench_seats() -> int:
+	return BENCH_SEATS + Upgrades.extra_seats(upgrades)
+
+
 func bench_full() -> bool:
-	return bench.size() >= BENCH_SEATS
+	return bench.size() >= bench_seats()
 
 
 ## Asking the student about a flag takes a few minutes and tries the line's patience.

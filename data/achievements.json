@@ -10,7 +10,7 @@
 		{ "id": "line_cleared", "name": "Line Cleared", "desc": "Handle every student before the window closes.", "badge": "0" },
 		{ "id": "sharp_eye", "name": "Sharp Eye", "desc": "Catch 10 mismatches in one shift without a single false alarm.", "badge": "!?" },
 		{ "id": "right_office", "name": "Right This Way", "desc": "Correctly send students to the Cashier, Consultation and the Dean in one shift.", "badge": "->" },
-		{ "id": "full_bench", "name": "Full House", "desc": "Fill all three seats on the Hold bench.", "badge": "3" },
+		{ "id": "full_bench", "name": "Full House", "desc": "Fill every seat on the Hold bench.", "badge": "3" },
 		{ "id": "priority_call", "name": "Seniors First", "desc": "Call a priority student out of turn.", "badge": "P" },
 		{ "id": "not_today", "name": "Not Today", "desc": "Turn down a student's favor and make the right call anyway.", "badge": "NO" },
 		{ "id": "market_survivor", "name": "Market Survivor", "desc": "Earn 3 stars on open market day.", "badge": "D6" },

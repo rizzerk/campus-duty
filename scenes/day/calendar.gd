@@ -2,7 +2,7 @@ extends Control
 ## Step 1 of each day: the season calendar on the office wall. Past days are crossed off with the
 ## stars they earned, today is circled, and days that aren't built yet are greyed out. The text
 ## lives in data/season.json and the rules for each square in Season. From here the player goes
-## on to the morning memo.
+## on to the morning memo; the Rewards button above it spends stars on desk upgrades.
 
 const COLUMNS := 5
 const CALENDAR := Rect2(48, 48, 800, 536)
@@ -45,6 +45,7 @@ func _ready() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side.add_child(spacer)
+	side.add_child(RewardsButton.make(self))
 	var start := UiKit.button("Read today's memo", UiKit.GREEN, UiKit.PAPER, 26)
 	start.custom_minimum_size.y = 64
 	start.pressed.connect(_start)

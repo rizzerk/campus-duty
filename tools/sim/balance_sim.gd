@@ -14,6 +14,9 @@ extends SceneTree
 ##                              Repeat for several. Nothing is written to disk. A day's own
 ##                              value wins over balance.json: day 1 sets its own
 ##                              patience_mistake_penalty, so change it with day1.patience_mistake_penalty.
+##   --upgrades=none            desk upgrades the bots own: none (default), all (from day 1),
+##                              earned (bought between days as each season's stars allow,
+##                              cheapest first), or a list of ids like folding_chair,desk_fan
 ##   --quick                    play the Quick Season (data/quick_season.json) instead of the full
 ##                              season; --days and --set then name its days
 ##   --json                     print machine-readable results instead of a table
@@ -44,15 +47,21 @@ const BOTS := {
 	"sloppy": { "overhead": WINDOW_OVERHEAD, "think": 3.0, "per_paper": 1.0, "tool": 5.0, "jitter": 0.3, "error": 0.3, "new_error": 0.45, "clean_error": 0.15, "flag": 0.2, "favor": 0.6, "priority": false },
 }
 const ROUTES := ["route:cashier", "route:consultation", "route:dean"]
+## With the barcode scanner the reset tool takes this share of its usual time when the student
+## has an ID card: the number is scanned in, only the two facts are left to check.
+const SCANNER_TOOL_SCALE := 0.6
 
 var _failures: Array[String] = []
 ## --call-next: bots skip the wait whenever the window is idle, like a player pressing Call next.
 var _call_next: bool = false
+## --upgrades: "none", "all", "earned", or a list of upgrade ids.
+var _upgrades: Variant = "none"
 
 
 func _init() -> void:
 	var options := _parse(OS.get_cmdline_user_args())
 	_call_next = options["call_next"]
+	_upgrades = options["upgrades"]
 	if not _failures.is_empty():
 		for message in _failures:
 			printerr(message)
@@ -76,10 +85,10 @@ func _init() -> void:
 		for bot: String in options["bots"]:
 			var runs: Array = []
 			for n in int(options["seeds"]):
-				var run := _play_shift(day, int(options["seed_base"]) + n, bot)
-				runs.append(run)
 				var by_seed: Dictionary = seasons.get(bot, {})
 				var season: Dictionary = by_seed.get(n, {})
+				var run := _play_shift(day, int(options["seed_base"]) + n, bot, _owned(season))
+				runs.append(run)
 				season[day] = run
 				by_seed[n] = season
 				seasons[bot] = by_seed
@@ -96,6 +105,7 @@ func _init() -> void:
 			"seeds": options["seeds"],
 			"seed_base": options["seed_base"],
 			"set": options["set"],
+			"upgrades": options["upgrades"],
 			"results": results,
 			"mistakes_by_problem": mistakes,
 			"endings": _endings(seasons),
@@ -109,11 +119,12 @@ func _init() -> void:
 
 
 ## Plays one shift and scores it the way GameState.finish_shift does.
-func _play_shift(day: int, seed_value: int, bot_name: String) -> Dictionary:
+func _play_shift(day: int, seed_value: int, bot_name: String, owned: Array = []) -> Dictionary:
 	var bot: Dictionary = BOTS[bot_name]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([bot_name, day, seed_value])
-	var shift := ShiftState.new(day, seed_value)
+	var shift := ShiftState.new(day, seed_value, owned)
+	var scanner := Upgrades.reset_autofill(owned)
 	var choices := _unlocked_actions(day)
 	var decision_key := ""
 	var waited := 0.0
@@ -144,7 +155,7 @@ func _play_shift(day: int, seed_value: int, bot_name: String) -> Dictionary:
 		if key != decision_key:
 			decision_key = key
 			waited = 0.0
-			think = float(bot["overhead"]) + _think_time(bot, student, rng)
+			think = float(bot["overhead"]) + _think_time(bot, student, rng, scanner)
 			decision = {}
 		waited += STEP
 		var want := RulesCheck.expected(student, shift.offices())
@@ -179,7 +190,26 @@ func _play_shift(day: int, seed_value: int, bot_name: String) -> Dictionary:
 	summary["seconds"] = played
 	summary["mistakes_by_problem"] = mistakes_by_problem
 	summary["unfinished"] = not shift.ended
+	summary["upgrades"] = owned.size()
 	return summary
+
+
+## The upgrades a bot owns going into a day, from --upgrades. season holds the days it has played
+## so far (day -> summary); "earned" spends their stars on the cheapest upgrades first.
+func _owned(season: Dictionary) -> Array:
+	if _upgrades is Array:
+		return _upgrades
+	match _upgrades:
+		"all":
+			return Upgrades.all().map(func(upgrade: Dictionary) -> String: return upgrade["id"])
+		"earned":
+			var by_cost := Upgrades.all().duplicate()
+			by_cost.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["cost"]) < int(b["cost"]))
+			var owned: Array = []
+			for upgrade: Dictionary in by_cost:
+				owned = Upgrades.buy(upgrade["id"], season, owned)
+			return owned
+	return []
 
 
 ## What the bot does with the student at the window. The section for a fix is picked at the moment
@@ -219,10 +249,12 @@ func _flags(bot: Dictionary, student: Dictionary, rng: RandomNumberGenerator) ->
 	return flags
 
 
-func _think_time(bot: Dictionary, student: Dictionary, rng: RandomNumberGenerator) -> float:
+func _think_time(bot: Dictionary, student: Dictionary, rng: RandomNumberGenerator, scanner: bool = false) -> float:
 	var seconds: float = bot["think"] + bot["per_paper"] * student["papers"].size()
 	for problem: String in student["problems"]:
-		if problem in ["closed_section", "ismis_login", "overpayment"]:
+		if problem == "ismis_login" and scanner and ResetTool.scanned_number(student) != "":
+			seconds += bot["tool"] * SCANNER_TOOL_SCALE
+		elif problem in ["closed_section", "ismis_login", "overpayment"]:
 			seconds += bot["tool"]
 	var spread: float = bot["jitter"]
 	return maxf(0.0, seconds * rng.randf_range(1.0 - spread, 1.0 + spread))
@@ -301,7 +333,7 @@ func _print_regulars(counts: Dictionary) -> void:
 func _aggregate(day: int, bot: String, runs: Array) -> Dictionary:
 	var count := float(maxi(runs.size(), 1))
 	var histogram := [0, 0, 0, 0]
-	var totals := { "stars": 0.0, "accuracy": 0.0, "weighted_accuracy": 0.0, "integrity": 0.0, "served_ratio": 0.0, "patience_left": 0.0, "mistakes": 0.0, "bends": 0.0, "caught_bends": 0.0, "walked_out": 0.0, "minute": 0.0, "seconds": 0.0 }
+	var totals := { "stars": 0.0, "accuracy": 0.0, "weighted_accuracy": 0.0, "integrity": 0.0, "served_ratio": 0.0, "patience_left": 0.0, "mistakes": 0.0, "bends": 0.0, "caught_bends": 0.0, "walked_out": 0.0, "minute": 0.0, "seconds": 0.0, "upgrades": 0.0 }
 	var fails := 0
 	var unfinished := 0
 	for run: Dictionary in runs:
@@ -322,6 +354,8 @@ func _print_table(results: Array, mistakes: Dictionary, options: Dictionary) -> 
 	print("Balance sim: %d seeds from %d, days %s" % [options["seeds"], options["seed_base"], options["days"]])
 	if not options["set"].is_empty():
 		print("Overrides: %s" % ", ".join(options["set"]))
+	if options["upgrades"] is Array or options["upgrades"] != "none":
+		print("Desk upgrades: %s" % (", ".join(options["upgrades"]) if options["upgrades"] is Array else options["upgrades"]))
 	print("")
 	print("%-4s %-8s %6s %-13s %6s %6s %6s %6s %7s %6s %6s %6s %6s" % ["day", "bot", "stars", "0/1/2/3", "fail", "acc", "wacc", "integ", "served", "pat", "mist", "favor", "secs"])
 	var seconds_by_bot := {}
@@ -385,6 +419,7 @@ func _parse(args: PackedStringArray) -> Dictionary:
 		"json": false,
 		"bench": false,
 		"call_next": false,
+		"upgrades": "none",
 	}
 	for arg: String in args:
 		var pair := arg.trim_prefix("--").split("=", true, 1)
@@ -419,6 +454,17 @@ func _parse(args: PackedStringArray) -> Dictionary:
 				options["bench"] = true
 			"call-next":
 				options["call_next"] = true
+			"upgrades":
+				if value in ["none", "all", "earned"]:
+					options["upgrades"] = value
+					continue
+				var ids: Array = []
+				for id in value.split(",", false):
+					if Upgrades.exists(id):
+						ids.append(id)
+					else:
+						_failures.append("unknown upgrade '%s' (have %s)" % [id, ", ".join(Upgrades.all().map(func(u: Dictionary) -> String: return u["id"]))])
+				options["upgrades"] = ids
 			"quick":
 				pass
 			_:

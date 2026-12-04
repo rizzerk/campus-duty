@@ -88,6 +88,8 @@ func _test_decisions() -> void:
 	_check(not AchievementRules.after_decision([_entry(true, "favor")], { "favor_offered": true }).has("not_today"), "a harmless favor isn't turning one down")
 	_check(AchievementRules.after_decision([_entry(true, "hold")], { "bench": 3 }).has("full_bench"), "three on the bench earns full_bench")
 	_check(not AchievementRules.after_decision([_entry(true, "hold")], { "bench": 2 }).has("full_bench"), "two on the bench doesn't")
+	_check(not AchievementRules.after_decision([_entry(true, "hold")], { "bench": 3, "bench_seats": 4 }).has("full_bench"), "with the folding chair, three isn't a full bench")
+	_check(AchievementRules.after_decision([_entry(true, "hold")], { "bench": 4, "bench_seats": 4 }).has("full_bench"), "with the folding chair, four is")
 
 	var routes: Array = [_entry(true, "route:cashier"), _entry(true, "route:consultation"), _entry(false, "route:dean")]
 	_check(not AchievementRules.routed_everywhere(routes), "a wrong trip to the Dean doesn't count")
