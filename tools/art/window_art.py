@@ -81,7 +81,8 @@ class Canvas:
         self.rect(x0, y0, x0, y1, color)
         self.rect(x1, y0, x1, y1, color)
 
-    def save(self, name, scale=SCALE):
+    def save(self, name, scale=SCALE, out=OUT):
+        """Writes a PNG into out (art/window by default), each art pixel scale x scale."""
         rows = []
         for row in self.pixels:
             line = bytearray([0])
@@ -98,10 +99,10 @@ class Canvas:
         header = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
         png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
         png += chunk(b"IDAT", zlib.compress(b"".join(rows), 9)) + chunk(b"IEND", b"")
-        os.makedirs(OUT, exist_ok=True)
-        with open(os.path.join(OUT, name), "wb") as handle:
+        os.makedirs(out, exist_ok=True)
+        with open(os.path.join(out, name), "wb") as handle:
             handle.write(png)
-        print("wrote art/window/%s (%dx%d)" % (name, width, height))
+        print("wrote art/%s/%s (%dx%d)" % (os.path.basename(os.path.normpath(out)), name, width, height))
 
 
 def drop_shadow(canvas, x1, y1):
