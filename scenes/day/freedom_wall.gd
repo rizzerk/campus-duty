@@ -10,10 +10,25 @@ const BAND := Rect2(0, 0, 1280, 104)
 const BOARD := Rect2(36, 112, 1208, 596)
 const NOTE_WIDTH := 548
 const NOTE_GAP := Vector2(28, 12)
-const FRAME := 8
-const CORK := Color("#b98a5a")
-const WOOD := Color("#6b4a2b")
-const PIN_COLORS := [Color("#b8382a"), Color("#3b6ea5"), Color("#e0b23a"), Color("#2f7d46")]
+## The wooden frame's width, 5 art pixels (art/wall/frame.png is a 9-slice with this margin).
+const FRAME := 15
+const BOARD_SHADOW := 6
+
+## Pixel art from tools/art/cute_art.py. The note is a white 9-slice tinted per post; its margins
+## (left, top, right, bottom) take in the gummed strip at the top and the curled corner.
+const BAND_TILE := preload("res://art/wall/band_tile.png")
+const SCALLOP := preload("res://art/wall/scallop.png")
+const CORK_TILE := preload("res://art/wall/cork_tile.png")
+const FRAME_TEXTURE := preload("res://art/wall/frame.png")
+const BUNTING := preload("res://art/wall/bunting.png")
+const NOTE_TEXTURE := preload("res://art/wall/note.png")
+const NOTE_SLICE := [6, 9, 18, 18]
+const ANONYMOUS := preload("res://art/wall/anonymous.png")
+const PINS := ["red", "blue", "yellow", "green", "pink"]
+const TAPES := ["pink", "mint", "yellow"]
+const STICKERS := ["heart", "star", "flower", "smiley", "cat"]
+## Sticky-note colours, one per post in turn: cream, lemon, pink, mint, sky, lilac.
+const NOTE_TINTS := [Color("#fffaf0"), Color("#fff1a8"), Color("#ffd9e4"), Color("#d4f0de"), Color("#d9e7ff"), Color("#e8ddff")]
 ## Seconds between one note fading in and the next. A fade, not motion, so reduced motion keeps it.
 const STAGGER := 0.12
 ## Keys are ignored this long after the wall opens, so a double tap on the report can't skip it.
@@ -39,11 +54,7 @@ func _ready() -> void:
 	room.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(room)
 	_place(_band(day), BAND)
-	var cork := Cork.new()
-	cork.cork = CORK
-	cork.wood = WOOD
-	cork.frame = FRAME
-	_place(cork, BOARD)
+	_board(day)
 	# The notes, centred across and down the board, so a quiet day looks pinned up on purpose.
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 0)
@@ -66,7 +77,7 @@ func _ready() -> void:
 	var regulars := _regulars_by_id()
 	var posts := FreedomWall.posts(GameState.last_summary, GameState.last_history, day, FreedomWall.seed_for(GameState.base_seed, day))
 	for i in posts.size():
-		var note := _pinned(_card(posts[i], regulars), i)
+		var note := _pinned(_card(posts[i], regulars, i), i)
 		flow.add_child(note)
 		note.modulate.a = 0.0
 		note.create_tween().tween_property(note, "modulate:a", 1.0, 0.2).set_delay(0.15 + i * STAGGER)
@@ -97,12 +108,51 @@ func _continue() -> void:
 		GameState.next_day()
 
 
+## The cork board: a hard shadow, tiled cork, a string of bunting, the wooden frame and stickers
+## on its corners. A scalloped trim hangs from the band over the board's top edge.
+func _board(day: int) -> void:
+	var shadow := ColorRect.new()
+	shadow.color = UiKit.INK
+	shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(shadow, Rect2(BOARD.position + Vector2.ONE * BOARD_SHADOW, BOARD.size))
+	var cork := TextureRect.new()
+	cork.texture = CORK_TILE
+	cork.stretch_mode = TextureRect.STRETCH_TILE
+	cork.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(cork, BOARD.grow(-FRAME + 3))
+	var face := BOARD.grow(-FRAME)
+	var bunting := TextureRect.new()
+	bunting.texture = BUNTING
+	bunting.stretch_mode = TextureRect.STRETCH_TILE
+	bunting.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(bunting, Rect2(face.position.x, face.position.y - 3, face.size.x, BUNTING.get_height()))
+	var frame := NinePatchRect.new()
+	frame.texture = FRAME_TEXTURE
+	frame.draw_center = false
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in 4:
+		frame.set_patch_margin(side, FRAME)
+	_place(frame, BOARD)
+	var trim := TextureRect.new()
+	trim.texture = SCALLOP
+	trim.stretch_mode = TextureRect.STRETCH_TILE
+	trim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(trim, Rect2(0, BAND.end.y - 1, BAND.size.x, SCALLOP.get_height()))
+	# Four of the five stickers, a different four each day, stuck over the frame's corners.
+	var corners := [Vector2(BOARD.position.x - 14, BOARD.end.y - 46), Vector2(BOARD.end.x - 40, BOARD.end.y - 44),
+		Vector2(BOARD.position.x - 12, BOARD.position.y + 26), Vector2(BOARD.end.x - 42, BOARD.position.y + 28)]
+	var turns := [-10.0, 8.0, 6.0, -7.0]
+	for i in corners.size():
+		var sticker := _sticker(STICKERS[(day + i) % STICKERS.size()], turns[i])
+		_place(sticker, Rect2(corners[i], sticker.texture.get_size()))
+
+
 ## The green band: the title and today's subtitle on the left, the way on at the right.
 func _band(day: int) -> Control:
 	var band := PanelContainer.new()
-	var style := UiKit.box(UiKit.GREEN, 0, UiKit.INK, 0, 0)
-	style.content_margin_left = 60
-	style.content_margin_right = 36
+	var style := UiKit.slice(BAND_TILE, [0, 0, 0, 0], [60, 0, 36, 0], false)
+	style.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	style.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 	band.add_theme_stylebox_override("panel", style)
 	var row := HBoxContainer.new()
 	band.add_child(row)
@@ -115,7 +165,13 @@ func _band(day: int) -> Control:
 	title.add_theme_color_override("font_shadow_color", UiKit.INK)
 	title.add_theme_constant_override("shadow_offset_x", 3)
 	title.add_theme_constant_override("shadow_offset_y", 3)
-	head.add_child(title)
+	var title_row := HBoxContainer.new()
+	title_row.add_theme_constant_override("separation", 14)
+	title_row.add_child(title)
+	var heart := _sticker("heart", -8.0)
+	heart.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	title_row.add_child(heart)
+	head.add_child(title_row)
 	head.add_child(UiKit.label(String(_text["subtitle"]).format({ "day": day }), 20, Color("#cfe0d6")))
 	_next = UiKit.button(_text["evaluation"] if GameState.is_last_day() else _text["next_day"], UiKit.GOLD, UiKit.INK, 24)
 	_next.custom_minimum_size = Vector2(320, 60)
@@ -125,28 +181,40 @@ func _band(day: int) -> Control:
 	return band
 
 
-## A note pinned to the board: tilted a little one way or the other, with a coloured pin on top.
-## Containers reset rotation, so the note sits in a plain holder that takes its size.
+## A note stuck to the board: tilted a little one way or the other, held up by a pushpin or, on
+## every third note, a strip of washi tape. Containers reset rotation, so the note sits in a plain
+## holder that takes its size.
 func _pinned(card: Control, index: int) -> Control:
 	var holder := Control.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.custom_minimum_size.x = NOTE_WIDTH
 	holder.add_child(card)
 	card.rotation_degrees = [-1.2, 0.9, 0.6, -0.8, 1.1, -0.5][index % 6]
-	var pin := Pin.new()
-	pin.color = PIN_COLORS[index % PIN_COLORS.size()]
-	holder.add_child(pin)
+	var taped := index % 3 == 1
+	var holdfast := TextureRect.new()
+	holdfast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if taped:
+		holdfast.texture = load("res://art/wall/tape_%s.png" % TAPES[(index / 3) % TAPES.size()])
+		holdfast.pivot_offset = holdfast.texture.get_size() / 2.0
+		holdfast.rotation_degrees = -4.0 if index % 2 else 3.0
+	else:
+		holdfast.texture = load("res://art/wall/pin_%s.png" % PINS[index % PINS.size()])
+	holder.add_child(holdfast)
 	card.resized.connect(func() -> void:
 		card.pivot_offset = card.size / 2.0
 		holder.custom_minimum_size = card.size
-		pin.position = Vector2(card.size.x / 2.0 - pin.size.x / 2.0, -6.0))
+		var across := card.size.x / 2.0 - holdfast.texture.get_width() / 2.0
+		# The tape straddles the top edge; the pin's head sits just inside it.
+		holdfast.position = Vector2(across, -10.0) if taped else Vector2(across + 4.0, -9.0))
 	return holder
 
 
 ## One post: who posted it (a regular's face and name, or an anonymous tag), the Bisaya, the
 ## English under it, and how many reactions it got.
-func _card(post: Dictionary, regulars: Dictionary) -> Control:
-	var card := UiKit.card(UiKit.CREAM, 12, 4, 3)
+func _card(post: Dictionary, regulars: Dictionary, index: int) -> Control:
+	var card := PanelContainer.new()
+	var tint: Color = NOTE_TINTS[index % NOTE_TINTS.size()]
+	card.add_theme_stylebox_override("panel", UiKit.slice(NOTE_TEXTURE, NOTE_SLICE, [14, 16, 16, 16], true, tint))
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var lines := VBoxContainer.new()
 	lines.add_theme_constant_override("separation", 4)
@@ -157,14 +225,10 @@ func _card(post: Dictionary, regulars: Dictionary) -> Control:
 	var regular: Dictionary = regulars.get(post["author"], {})
 	var name_text: String = _text["anonymous"]
 	if regular.is_empty():
-		var badge := PanelContainer.new()
-		badge.add_theme_stylebox_override("panel", UiKit.box(UiKit.SOFT, 2, UiKit.INK, 0, 0))
-		badge.custom_minimum_size = Vector2(36, 36)
-		var mark := UiKit.label("?", 24, UiKit.INK)
-		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		badge.add_child(mark)
-		head.add_child(badge)
+		var ghost := TextureRect.new()
+		ghost.texture = ANONYMOUS
+		ghost.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		head.add_child(ghost)
 	else:
 		var parts := PortraitGen.roll(int(regular["portrait_seed"]), false, int(regular["year"]), String(regular["gender"]))
 		parts["expression"] = "nervous" if String(post["when"]).ends_with("_bad") else "happy"
@@ -208,37 +272,11 @@ static func _regulars_by_id() -> Dictionary:
 	return by_id
 
 
-## The cork board: a wooden frame round a cork face with darker and lighter flecks. Drawn once.
-class Cork extends Control:
-	var cork: Color
-	var wood: Color
-	var frame: int = 8
-
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		draw_rect(Rect2(Vector2(6, 6), size), UiKit.INK)
-		draw_rect(Rect2(Vector2.ZERO, size), wood)
-		var face := Rect2(Vector2.ONE * frame, size - Vector2.ONE * frame * 2)
-		draw_rect(face, cork)
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 2026
-		for i in 900:
-			var at := face.position + Vector2(rng.randf() * (face.size.x - 3), rng.randf() * (face.size.y - 3))
-			draw_rect(Rect2(at, Vector2(2, 2) * rng.randi_range(1, 2)), cork.darkened(0.22) if i % 3 else cork.lightened(0.18))
-
-
-## A round pushpin with a highlight.
-class Pin extends Control:
-	var color: Color
-
-	func _ready() -> void:
-		custom_minimum_size = Vector2(16, 16)
-		size = custom_minimum_size
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		draw_circle(Vector2(9, 9), 7.0, UiKit.INK)
-		draw_circle(Vector2(8, 8), 7.0, color)
-		draw_circle(Vector2(6, 6), 2.0, color.lightened(0.5))
+## A die-cut sticker from art/wall/, turned a little.
+func _sticker(sticker_name: String, degrees: float) -> TextureRect:
+	var sticker := TextureRect.new()
+	sticker.texture = load("res://art/wall/sticker_%s.png" % sticker_name)
+	sticker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sticker.pivot_offset = sticker.texture.get_size() / 2.0
+	sticker.rotation_degrees = degrees
+	return sticker
