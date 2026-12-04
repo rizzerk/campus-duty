@@ -1,5 +1,5 @@
 {
-	"_note": "Achievements, in the order the achievements screen lists them. 'badge' is the short text on the badge until real art exists. 'hidden' ones show as ??? until earned. An entry with 'stat' and 'goal' unlocks once that lifetime counter reaches the goal and shows a progress bar; the rest are checked in scripts/rules/achievement_rules.gd by id.",
+	"_note": "Achievements, in the order the achievements screen lists them. Each id's badge art is art/achievements/<id>.svg; 'badge' is the short text shown only if that art is missing. 'hidden' ones show as ??? until earned. An entry with 'stat' and 'goal' unlocks once that lifetime counter reaches the goal and shows a progress bar; the rest are checked in scripts/rules/achievement_rules.gd by id.",
 	"achievements": [
 		{ "id": "first_call", "name": "Next, Please!", "desc": "Make your first correct call at Window 3.", "badge": "1" },
 		{ "id": "first_shift", "name": "First Day Jitters", "desc": "Finish Day 1 without the line giving up.", "badge": "D1" },

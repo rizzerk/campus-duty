@@ -8,6 +8,7 @@ var _failures: int = 0
 
 func _init() -> void:
 	_test_data()
+	_test_badge_art()
 	_test_decisions()
 	_test_shift_end()
 	_test_stats()
@@ -52,6 +53,17 @@ func _test_data() -> void:
 			"line_cleared", "sharp_eye", "caught_red_handed", "star_employee", "season_done", "priority_call"]:
 		_check(ids.has(id), "%s is defined in achievements.json" % id)
 	_check(AchievementRules.find("nope").is_empty(), "find() is empty for an unknown id")
+
+
+## Every achievement has its badge from the kit, imported at 2x (264px) so it stays crisp when
+## shown smaller.
+func _test_badge_art() -> void:
+	for item: Dictionary in AchievementRules.all():
+		var path := AchievementBadge.art_path(item["id"])
+		_check(FileAccess.file_exists(path), "%s has badge art" % item["id"])
+		if ResourceLoader.exists(path):
+			var texture: Texture2D = load(path)
+			_check(texture.get_width() == 264, "%s badge is imported at 2x (got %dpx)" % [item["id"], texture.get_width()])
 
 
 func _test_decisions() -> void:
