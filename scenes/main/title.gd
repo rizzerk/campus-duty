@@ -3,8 +3,8 @@ extends Control
 ## behind the counter, and the main menu. Continue picks up the season saved last (Enter does the
 ## same); New season (N) opens the save slots (SaveSlotsScreen), where a season is started, loaded
 ## or deleted. The slots also open straight away when the evaluation's New season leads here.
-## Quick Season (Q) starts the short demo season, which is never saved. The text and credits live
-## in data/title.json.
+## Quick Season (Q) starts the short demo season, which is never saved. The text lives in
+## data/title.json; the credits (CreditsScreen) open over the menu from data/credits.json.
 
 const SIGN := Rect2(240, 36, 800, 172)
 const MENU := Rect2(490, 236, 300, 0)
@@ -21,7 +21,7 @@ const IDLE_FACES := ["neutral", "happy", "annoyed", "nervous", "surprised", "del
 var _data: Dictionary
 var _rng := RandomNumberGenerator.new()
 var _students: Array[Portrait] = []
-var _credits: Control
+var _credits: CreditsScreen
 var _achievements: AchievementsScreen
 var _slots: SaveSlotsScreen
 var _menu: VBoxContainer
@@ -60,11 +60,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	# Ignore key repeats, so holding Enter from the splash can't skip ahead.
 	if not (event is InputEventKey) or not event.pressed or event.echo:
 		return
-	if _achievements != null or _slots != null:
-		return
-	if _credits != null:
-		if event.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
-			_close_credits()
+	if _achievements != null or _slots != null or _credits != null:
 		return
 	if event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 		Sfx.play("click")
@@ -215,53 +211,10 @@ func _open_slots() -> void:
 
 
 func _open_credits() -> void:
-	if _credits != null:
+	if _credits != null or _achievements != null or _slots != null:
 		return
-	var credits: Dictionary = _data["credits"]
-	_credits = Control.new()
-	_place(_credits, Rect2(0, 0, 1280, 720))
-	var dim := ColorRect.new()
-	dim.color = Color(0.11, 0.16, 0.13, 0.65)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_credits.add_child(dim)
-	var card := UiKit.card(UiKit.CREAM, 26, 6)
-	card.position = Vector2(190, 70)
-	card.custom_minimum_size = Vector2(900, 0)
-	_credits.add_child(card)
-	var list := VBoxContainer.new()
-	list.add_theme_constant_override("separation", 16)
-	card.add_child(list)
-	list.add_child(UiKit.label("CREDITS", 44, UiKit.GREEN))
-	var team := HBoxContainer.new()
-	team.add_theme_constant_override("separation", 24)
-	list.add_child(team)
-	var faces: Dictionary = {}
-	for member: Dictionary in PortraitGen.data()["team"]:
-		faces[member["name"]] = member
-	for person: Dictionary in credits["team"]:
-		var column := VBoxContainer.new()
-		column.add_theme_constant_override("separation", 4)
-		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		team.add_child(column)
-		if faces.has(person["name"]):
-			var frame := UiKit.portrait_frame(faces[person["name"]], 110.0, UiKit.GOLD, UiKit.GREEN, 3)
-			frame.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			column.add_child(frame)
-		column.add_child(UiKit.label(person["name"], 28))
-		column.add_child(UiKit.label(person["role"], 19, UiKit.GREEN))
-		var detail := UiKit.wrapped(person["detail"], 16, UiKit.MUTED)
-		detail.custom_minimum_size.x = 260
-		column.add_child(detail)
-	var line := ColorRect.new()
-	line.color = UiKit.SOFT
-	line.custom_minimum_size.y = 3
-	list.add_child(line)
-	for text: String in credits["thanks"]:
-		list.add_child(UiKit.label(text, 17, Color("#3a463e")))
-	var close := UiKit.button("Esc  Close", UiKit.GOLD, UiKit.INK, 22)
-	close.size_flags_horizontal = Control.SIZE_SHRINK_END
-	close.pressed.connect(_close_credits)
-	list.add_child(close)
+	_credits = CreditsScreen.open(self)
+	_credits.closed.connect(func() -> void: _credits = null)
 
 
 func _open_achievements() -> void:
@@ -269,12 +222,6 @@ func _open_achievements() -> void:
 		return
 	_achievements = AchievementsScreen.open(self)
 	_achievements.closed.connect(func() -> void: _achievements = null)
-
-
-func _close_credits() -> void:
-	if _credits != null:
-		_credits.queue_free()
-		_credits = null
 
 
 func _place(node: Control, rect: Rect2) -> void:
