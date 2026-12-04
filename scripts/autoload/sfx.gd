@@ -174,7 +174,12 @@ static func play_bgm(id: String) -> void:
 		return
 	if _current_bgm == id and (_bgm_player.playing or not _bgm_player.is_inside_tree()):
 		return
-	var audio: AudioStream = layered_stream(id) if BGM_LAYERS.has(id) else bgm_stream(id)
+	# Two lines, not a ternary: the two kinds of stream have no common type the ternary can infer.
+	var audio: AudioStream = null
+	if BGM_LAYERS.has(id):
+		audio = layered_stream(id)
+	else:
+		audio = bgm_stream(id)
 	if audio == null:
 		return
 	# The old track's stems go quiet (and any fade stops) before the switch; the new track always
