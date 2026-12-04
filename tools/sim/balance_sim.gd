@@ -14,6 +14,8 @@ extends SceneTree
 ##                              Repeat for several. Nothing is written to disk. A day's own
 ##                              value wins over balance.json: day 1 sets its own
 ##                              patience_mistake_penalty, so change it with day1.patience_mistake_penalty.
+##   --quick                    play the Quick Season (data/quick_season.json) instead of the full
+##                              season; --days and --set then name its days
 ##   --json                     print machine-readable results instead of a table
 ##   --bench                    time the generator and one shift per day, then stop
 
@@ -120,10 +122,13 @@ func _play_shift(day: int, seed_value: int, bot_name: String) -> Dictionary:
 	var mistakes_by_problem := {}
 	# Enough steps for the whole shift plus slack; a shift still running after this is flagged.
 	var max_steps := int(GameData.balance("shift_seconds") / STEP * 1.5) + 100
+	# Real seconds the shift took (a skipped wait, like pressing Call next, takes none).
+	var played := 0.0
 	for i in max_steps:
 		if shift.ended:
 			break
 		shift.tick(STEP)
+		played += STEP
 		if shift.ended:
 			break
 		if shift.current.is_empty():
@@ -171,6 +176,7 @@ func _play_shift(day: int, seed_value: int, bot_name: String) -> Dictionary:
 	var summary := Scoring.finish(shift.summary(), shift.history, seed_value, day)
 	summary["patience_left"] = maxf(shift.patience, 0.0)
 	summary["minute"] = shift.minute
+	summary["seconds"] = played
 	summary["mistakes_by_problem"] = mistakes_by_problem
 	summary["unfinished"] = not shift.ended
 	return summary
@@ -189,7 +195,7 @@ func _decide(bot: Dictionary, student: Dictionary, want: Dictionary, choices: Ar
 		"items": want.get("items", []),
 	}
 	var clean: bool = want["problem"] == ""
-	var new_today: bool = not clean and GameData.day(day)["problems"].has(want["problem"]) and Evaluation.first_day_of(want["problem"]) == day
+	var new_today: bool = not clean and GameData.day_problems(day).has(want["problem"]) and Evaluation.first_day_of(want["problem"]) == day
 	var error_chance: float = bot["clean_error"] if clean else (bot["new_error"] if new_today else bot["error"])
 	if rng.randf() < error_chance:
 		var wrong: Array = choices.filter(func(choice: String) -> bool: return choice != action)
@@ -234,7 +240,7 @@ func _call_priority(shift: ShiftState) -> void:
 ## The concrete actions a player has on this day, as GameState.unlocked_actions builds them.
 func _unlocked_actions(day: int) -> Array:
 	var actions: Array = []
-	for number in range(int(GameData.json("days")["first_day"]), day + 1):
+	for number in range(int(GameData.days()["first_day"]), day + 1):
 		for action: String in GameData.day(number).get("actions", []):
 			if action == "route":
 				actions.append_array(ROUTES)
@@ -245,7 +251,7 @@ func _unlocked_actions(day: int) -> Array:
 
 func _unlocked_reject_reasons(day: int) -> Array:
 	var reasons: Array = []
-	for number in range(int(GameData.json("days")["first_day"]), day + 1):
+	for number in range(int(GameData.days()["first_day"]), day + 1):
 		reasons.append_array(GameData.day(number).get("reject_reasons", []))
 	return reasons
 
@@ -295,7 +301,7 @@ func _print_regulars(counts: Dictionary) -> void:
 func _aggregate(day: int, bot: String, runs: Array) -> Dictionary:
 	var count := float(maxi(runs.size(), 1))
 	var histogram := [0, 0, 0, 0]
-	var totals := { "stars": 0.0, "accuracy": 0.0, "weighted_accuracy": 0.0, "integrity": 0.0, "served_ratio": 0.0, "patience_left": 0.0, "mistakes": 0.0, "bends": 0.0, "caught_bends": 0.0, "walked_out": 0.0, "minute": 0.0 }
+	var totals := { "stars": 0.0, "accuracy": 0.0, "weighted_accuracy": 0.0, "integrity": 0.0, "served_ratio": 0.0, "patience_left": 0.0, "mistakes": 0.0, "bends": 0.0, "caught_bends": 0.0, "walked_out": 0.0, "minute": 0.0, "seconds": 0.0 }
 	var fails := 0
 	var unfinished := 0
 	for run: Dictionary in runs:
@@ -317,14 +323,19 @@ func _print_table(results: Array, mistakes: Dictionary, options: Dictionary) -> 
 	if not options["set"].is_empty():
 		print("Overrides: %s" % ", ".join(options["set"]))
 	print("")
-	print("%-4s %-8s %6s %-13s %6s %6s %6s %6s %7s %6s %6s %6s" % ["day", "bot", "stars", "0/1/2/3", "fail", "acc", "wacc", "integ", "served", "pat", "mist", "favor"])
+	print("%-4s %-8s %6s %-13s %6s %6s %6s %6s %7s %6s %6s %6s %6s" % ["day", "bot", "stars", "0/1/2/3", "fail", "acc", "wacc", "integ", "served", "pat", "mist", "favor", "secs"])
+	var seconds_by_bot := {}
 	for row: Dictionary in results:
 		var histogram: Array = row["stars_histogram"]
-		print("%-4d %-8s %6.2f %-13s %5.0f%% %5.0f%% %5.0f%% %6.0f %6.0f%% %6.0f %6.1f %6.1f" % [
+		print("%-4d %-8s %6.2f %-13s %5.0f%% %5.0f%% %5.0f%% %6.0f %6.0f%% %6.0f %6.1f %6.1f %6.0f" % [
 			row["day"], row["bot"], row["stars"], "/".join(histogram.map(func(n: int) -> String: return str(n))),
 			row["fail_rate"] * 100.0, row["accuracy"] * 100.0, row["weighted_accuracy"] * 100.0, row["integrity"], row["served_ratio"] * 100.0,
-			row["patience_left"], row["mistakes"], row["bends"],
+			row["patience_left"], row["mistakes"], row["bends"], row["seconds"],
 		])
+		seconds_by_bot[row["bot"]] = float(seconds_by_bot.get(row["bot"], 0.0)) + float(row["seconds"])
+	# Shift time only: the screens between shifts come on top.
+	print("Shift time over these days: %s" % ", ".join(seconds_by_bot.keys().map(func(bot: String) -> String:
+		return "%s %.1f min" % [bot, float(seconds_by_bot[bot]) / 60.0])))
 	var unfinished: Array = results.filter(func(row: Dictionary) -> bool: return row["unfinished"] > 0)
 	for row: Dictionary in unfinished:
 		print("WARNING: day %d %s: %d shifts hit the step cap before ending; their numbers are wrong" % [row["day"], row["bot"], row["unfinished"]])
@@ -338,14 +349,19 @@ func _print_table(results: Array, mistakes: Dictionary, options: Dictionary) -> 
 		print("  %-8s %s" % [bot, ", ".join(parts) if not parts.is_empty() else "none"])
 
 
-## Times the generator and one perfect shift per day, for spotting slowdowns.
+## Times the generator and one perfect shift per day, for spotting slowdowns. A scripted day (the
+## Quick Season's) times building its written line instead of plain rolls.
 func _bench(days: Array) -> void:
 	var day_for_gen: int = days[days.size() - 1]
 	var started := Time.get_ticks_usec()
-	for seed_value in 1000:
-		StudentGen.make(seed_value, day_for_gen)
-	var gen_ms := (Time.get_ticks_usec() - started) / 1000.0
-	print("bench: StudentGen.make x1000 (day %d): %.1f ms" % [day_for_gen, gen_ms])
+	if ScriptedLine.has_line(day_for_gen):
+		for seed_value in range(1, 101):
+			ScriptedLine.students(day_for_gen, seed_value)
+		print("bench: ScriptedLine.students x100 (day %d): %.1f ms" % [day_for_gen, (Time.get_ticks_usec() - started) / 1000.0])
+	else:
+		for seed_value in 1000:
+			StudentGen.make(seed_value, day_for_gen)
+		print("bench: StudentGen.make x1000 (day %d): %.1f ms" % [day_for_gen, (Time.get_ticks_usec() - started) / 1000.0])
 	var total_ms := 0.0
 	for day: int in days:
 		started = Time.get_ticks_usec()
@@ -357,7 +373,9 @@ func _bench(days: Array) -> void:
 
 
 func _parse(args: PackedStringArray) -> Dictionary:
-	var days_data: Dictionary = GameData.json("days")
+	# First, so the day range and --set below are the Quick Season's.
+	GameData.use_season(GameData.QUICK_SEASON if args.has("--quick") else GameData.FULL_SEASON)
+	var days_data: Dictionary = GameData.days()
 	var options := {
 		"days": range(int(days_data["first_day"]), int(days_data["last_day"]) + 1),
 		"seeds": 20,
@@ -401,6 +419,8 @@ func _parse(args: PackedStringArray) -> Dictionary:
 				options["bench"] = true
 			"call-next":
 				options["call_next"] = true
+			"quick":
+				pass
 			_:
 				_failures.append("unknown option --%s" % key)
 	return options
@@ -420,7 +440,7 @@ func _apply_overrides(sets: Array) -> void:
 		var path := pair[0].split(".")
 		var target: Dictionary
 		if path[0].begins_with("day") and path[0].trim_prefix("day").is_valid_int():
-			var days: Dictionary = GameData.json("days")["days"]
+			var days: Dictionary = GameData.days()["days"]
 			var number := path[0].trim_prefix("day")
 			if not days.has(number):
 				_failures.append("--set: there is no day %s" % number)

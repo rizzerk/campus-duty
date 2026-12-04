@@ -8,12 +8,18 @@ static func is_onboarding(day: int) -> bool:
 	return day == 1 and bool(GameData.day(day).get("onboarding", false))
 
 
+## A day's own "bulletin" (the Quick Season keeps its days' bulletins with them), or events.json's.
 static func bulletin_for_day(day: int) -> Dictionary:
+	var own: Dictionary = GameData.day(day)
+	if own.has("bulletin"):
+		return own["bulletin"]
 	return GameData.json("events")["bulletins"].get(str(day), {})
 
 
+## A day's own "events" list (the Quick Season's), or events.json's "day_events" for that day.
 static func events_for_day(day: int) -> Array:
-	var raw: Array = GameData.json("events")["day_events"].get(str(day), [])
+	var own: Dictionary = GameData.day(day)
+	var raw: Array = own["events"] if own.has("events") else GameData.json("events")["day_events"].get(str(day), [])
 	var list: Array = []
 	for item: Dictionary in raw:
 		list.append(item.duplicate(true))
@@ -121,7 +127,7 @@ static func apply_daily_flavor(arrivals: Array, day: int, base_seed: int) -> voi
 			arrivals[slot]["student"] = own
 		var student: Dictionary = arrivals[slot]["student"]
 		used_slots[slot] = true
-		_apply_regular(student, regular, appearance)
+		apply_regular(student, regular, appearance)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = base_seed * 97 + day * 13
 	var specials: Array = events_data["special_customers"]
@@ -304,7 +310,9 @@ static func regular_id_numbers() -> Array:
 	return ids
 
 
-static func _apply_regular(student: Dictionary, regular: Dictionary, appearance: Dictionary) -> void:
+## Turns the student into this regular: their name, number, ID, program, year and face, and the
+## appearance's line ("ceb" and "en"). Also used for the Quick Season's scripted lines (ScriptedLine).
+static func apply_regular(student: Dictionary, regular: Dictionary, appearance: Dictionary) -> void:
 	var name_str := str(regular["name"])
 	var gender := str(regular["gender"])
 	var program_code := str(regular["program"])

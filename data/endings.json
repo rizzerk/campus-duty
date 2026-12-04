@@ -49,7 +49,8 @@
 		"favors": "favors / caught",
 		"endings_note": "Accuracy, integrity and lost shifts decide which one you get.",
 		"main_menu": "Esc  Main menu",
-		"new_season": "Enter  New season"
+		"new_season": "Enter  New season",
+		"quick_again": "Enter  Quick Season again"
 	},
 	"_regulars_note": "What happened to each regular (events.json id) by how their visits went. Each day they came is one visit, right only if every call on them that day was right: good (every visit right), mixed (at least as many right visits as botched ones), bad (more botched visits than right ones) or missed (never reached the window). regular_default covers a regular with no lines yet; {name} is their first name and {number} their queue number. regular_expressions sets their portrait's face for each outcome.",
 	"regulars": {

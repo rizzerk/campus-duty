@@ -277,7 +277,7 @@ func _build() -> void:
 ## ("" when there is nothing to show).
 func _hint_text() -> String:
 	var parts: Array = []
-	for number in range(int(GameData.json("days")["first_day"]), GameState.day + 1):
+	for number in range(int(GameData.days()["first_day"]), GameState.day + 1):
 		if int(GameData.day(number)["max_problems"]) > 1:
 			parts.append("Two problems? Turn away  ›  Send out  ›  Fix at the window")
 			break
@@ -367,6 +367,12 @@ func _call_next() -> void:
 	var onboarding := ShiftEvents.onboarding_banner(student, "called", UiKit.touch_mode())
 	if onboarding != "":
 		_ismis.show_banner(onboarding, "")
+	elif String(student.get("tip", "")) != "" and not student.get("tip_shown", false):
+		# A scripted line's tip (the Quick Season), on their first visit only: not again when
+		# they come back. It stays up through the scan (see _on_id_scanned).
+		student["tip_shown"] = true
+		student["tip_now"] = true
+		_ismis.show_banner(UiKit.tap(String(student["tip"])), "")
 	elif UiKit.touch_mode() and student.get("favor", "") != "":
 		_ismis.show_banner(FAVOR_BANNER, "flag")
 	var mood: String = student.get("mood", "calm")
@@ -411,13 +417,23 @@ func _on_id_scanned() -> void:
 	var onboarding := ShiftEvents.onboarding_banner(shift.current, "scanned", UiKit.touch_mode())
 	if onboarding != "":
 		_ismis.show_banner(onboarding, "")
+	elif _showing_tip() and not shift.current.get("no_id", false):
+		# The record's own hint would replace the tip; the tip is what this visit is meant to teach.
+		# (A no-ID tip is about the search, which is done by now.)
+		_ismis.show_banner(UiKit.tap(String(shift.current["tip"])), "")
+
+
+## Is the student at the window on the visit that shows their tip?
+func _showing_tip() -> bool:
+	return not shift.current.is_empty() and shift.current.get("tip_now", false)
 
 
 func _on_event_triggered(event: Dictionary) -> void:
 	Sfx.play("alert")
 	if event.has("flash"):
 		_line_strip.flash(event["flash"])
-	if event.has("banner") and _react_left <= 0.0:
+	# A tip keeps the banner; the event still shows in the line strip's flash.
+	if event.has("banner") and _react_left <= 0.0 and not _showing_tip():
 		_ismis.show_banner(event["banner"], "flag" if event.get("kind", "") in ["outage", "malfunction"] else "")
 
 
@@ -671,6 +687,8 @@ func _commit(decision: Dictionary) -> void:
 		_fix_sizes.call_deferred()
 		_update_buttons()
 		return
+	# The tip's visit is over: a day event may take the banner again.
+	student.erase("tip_now")
 	Achievements.record_decision(shift, student)
 	var outcome: String = result["outcome"]
 	var flag_note := _flag_note(_flags_for_decision().size(), shift.history[-1]) + _spot_note

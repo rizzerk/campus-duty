@@ -3,8 +3,8 @@ extends Control
 ## behind the counter, and the main menu. Continue picks up the season saved last (Enter does the
 ## same); New season (N) opens the save slots (SaveSlotsScreen), where a season is started, loaded
 ## or deleted. The slots also open straight away when the evaluation's New season leads here.
-## Settings stays disabled until the settings screen exists. The text and credits live in
-## data/title.json.
+## Quick Season (Q) starts the short demo season, which is never saved. The text and credits live
+## in data/title.json.
 
 const SIGN := Rect2(240, 36, 800, 172)
 const MENU := Rect2(490, 236, 300, 0)
@@ -75,6 +75,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif event.keycode == KEY_N:
 		Sfx.play("click")
 		_open_slots()
+	elif event.keycode == KEY_Q:
+		Sfx.play("click")
+		_start_quick()
 
 
 ## Only once, so a double click can't load or start two seasons.
@@ -102,6 +105,13 @@ func _start_in(slot: int) -> void:
 	if not _starting:
 		_starting = true
 		GameState.start_new_game(0, slot)
+
+
+## Only once, like the other ways out of the title.
+func _start_quick() -> void:
+	if not _starting and _slots == null and _achievements == null and _credits == null:
+		_starting = true
+		GameState.start_quick_season()
 
 
 func _add_sign() -> void:
@@ -176,7 +186,8 @@ func _fill_menu() -> void:
 		[continue_text, UiKit.GREEN if can_continue else UiKit.PAPER, UiKit.PAPER if can_continue else UiKit.INK,
 				_continue if can_continue else Callable(), _data["continue_none"]],
 		[_data["new_season"], UiKit.GOLD if can_continue else UiKit.GREEN, UiKit.INK if can_continue else UiKit.PAPER, _open_slots, ""],
-		[_data["settings_label"], UiKit.PAPER, UiKit.INK, Callable(), _data["settings_soon"]],
+		# In the disabled Settings button's place until the settings screen exists.
+		[_data["quick_season"], UiKit.GOLD, UiKit.INK, _start_quick, ""],
 		[_data["achievements_label"], UiKit.PAPER, UiKit.INK, _open_achievements, ""],
 		[_data["credits_label"], UiKit.PAPER, UiKit.INK, _open_credits, ""],
 		[_data["quit_label"], UiKit.PAPER, UiKit.INK, func() -> void: get_tree().quit(), ""],

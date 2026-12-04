@@ -73,7 +73,8 @@ static func after_shift(summary: Dictionary, history: Array, day: int, season: D
 		earned.append("lorna_takes_over")
 		return earned
 	var stars := int(summary.get("stars", 0))
-	if day == int(GameData.json("days")["first_day"]):
+	# Achievements come from the full season only (Achievements.counts_now).
+	if day == int(GameData.json(GameData.FULL_SEASON)["first_day"]):
 		earned.append("first_shift")
 	if stars >= 3:
 		earned.append("three_stars")

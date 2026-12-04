@@ -1,7 +1,8 @@
 #!/bin/sh
 # Boots each day's shift scene headless for a few hundred frames and fails on any script or
 # engine error. Catches scene bugs the unit tests can't see (missing nodes, bad connections).
-#   sh tests/smoke.sh          every day from first_day to last_day, a touch-screen shift, then the evaluation per ending
+#   sh tests/smoke.sh          every day from first_day to last_day, a touch-screen shift, the evaluation per ending,
+#                              then every Quick Season day and its evaluation
 #   sh tests/smoke.sh 6 7      only these days
 # Set GODOT if Godot isn't at the default macOS path. FRAMES sets how long each day runs.
 GODOT="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
@@ -17,7 +18,7 @@ fi
 if [ "$#" -gt 0 ]; then
 	days="$*"
 else
-	days=$(python3 -c "import json; d = json.load(open('data/days.json')); print(' '.join(str(n) for n in range(d['first_day'], d['last_day'] + 1)))") || {
+	days=$(python3 -I -c "import json; d = json.load(open('data/days.json')); print(' '.join(str(n) for n in range(d['first_day'], d['last_day'] + 1)))") || {
 		echo "smoke: could not read the day range from data/days.json"
 		exit 1
 	}
@@ -112,5 +113,41 @@ if [ "$#" -eq 0 ]; then
 			echo "smoke evaluation $name: PASS"
 		fi
 	done
+	# The Quick Season (data/quick_season.json): each of its days, as a phone plays them, then its
+	# evaluation. Its own seed, since that is the one every demo player gets.
+	quick_days=$(python3 -I -c "import json; d = json.load(open('data/quick_season.json')); print(' '.join(str(n) for n in range(d['first_day'], d['last_day'] + 1)))") || {
+		echo "smoke: could not read the day range from data/quick_season.json"
+		exit 1
+	}
+	quick_seed=$(python3 -I -c "import json; print(int(json.load(open('data/quick_season.json'))['seed']))") || {
+		echo "smoke: could not read the seed from data/quick_season.json"
+		exit 1
+	}
+	for day in $quick_days; do
+		case "$day" in
+			'' | *[!0-9]*)
+				echo "smoke quick day $day: FAIL (not a day number)"
+				status=1
+				continue
+				;;
+		esac
+		output=$("$GODOT" --headless --path . --quit-after "$FRAMES" -- --quick --day="$day" --touch 2>&1)
+		if [ $? -ne 0 ] || echo "$output" | grep -Eq "$ERRORS" || ! echo "$output" | grep -q "debug_jump: quick day $day seed $quick_seed -> window"; then
+			echo "smoke quick day $day: FAIL"
+			echo "$output" | grep -E -A3 "$ERRORS" | head -40
+			status=1
+		else
+			echo "smoke quick day $day: PASS"
+		fi
+	done
+	last_quick=${quick_days##* }
+	output=$("$GODOT" --headless --path . --quit-after 120 -- --quick --day="$last_quick" --scene=evaluation 2>&1)
+	if [ $? -ne 0 ] || echo "$output" | grep -Eq "$ERRORS" || ! echo "$output" | grep -q -- "-> evaluation"; then
+		echo "smoke quick evaluation: FAIL"
+		echo "$output" | grep -E -A3 "$ERRORS" | head -40
+		status=1
+	else
+		echo "smoke quick evaluation: PASS"
+	fi
 fi
 exit $status

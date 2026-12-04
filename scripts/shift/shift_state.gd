@@ -66,7 +66,13 @@ func _init(day_number: int, base_seed: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = base_seed * 100 + day
 	var number := int(GameData.balance("first_queue_number")) + rng.randi_range(0, 200)
-	var total := int(info["students"])
+	# A scripted day (the Quick Season) brings exactly the students its data lists, in that order.
+	var scripted := ScriptedLine.has_line(day)
+	var written: Array = ScriptedLine.students(day, base_seed) if scripted else []
+	var rush_count := 0
+	for rush: Dictionary in info.get("rush", []):
+		rush_count += int(rush["count"])
+	var total := maxi(0, written.size() - rush_count) if scripted else int(info["students"])
 	var start_line := int(info["start_line"])
 	var times: Array = []
 	for i in total:
@@ -79,20 +85,27 @@ func _init(day_number: int, base_seed: int) -> void:
 			times.append(float(rush["at"]))
 	times.sort()
 	total_students = times.size()
-	var students: Array = []
+	var students: Array = written
 	var rush_slots: Array = []
 	for i in times.size():
-		students.append(StudentGen.make(base_seed * 100000 + day * 1000 + i, day))
+		if not scripted:
+			students.append(StudentGen.make(base_seed * 100000 + day * 1000 + i, day))
 		rush_slots.append(rush_times.has(times[i]))
-	# The director paces the line (day 1 keeps its scripted tutorial order).
-	if not ShiftEvents.is_onboarding(day):
+	# The director paces the line (day 1 keeps its scripted tutorial order, and a written line
+	# keeps its own).
+	if not ShiftEvents.is_onboarding(day) and not scripted:
 		students = LineDirector.order(students, day, base_seed, rush_slots)
 	for i in times.size():
 		var student: Dictionary = students[i]
-		student["number"] = number + i
+		# A regular keeps their own queue number.
+		if not student.has("regular_id"):
+			student["number"] = number + i
 		_arrivals.append({ "student": student, "at": times[i], "rush": rush_slots[i] })
 	if ShiftEvents.is_onboarding(day):
 		ShiftEvents.prepare_day_one_line(_arrivals)
+	elif scripted:
+		# Regulars, traits and favors are already in the written line.
+		_scheduled_events = ShiftEvents.events_for_day(day)
 	else:
 		ShiftEvents.apply_daily_flavor(_arrivals, day, base_seed)
 		_scheduled_events = ShiftEvents.events_for_day(day)

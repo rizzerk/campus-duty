@@ -1,0 +1,157 @@
+{
+	"_note": "The Quick Season: the demo version from the title's Quick Season button, about 10 minutes. A short tutorial (day 1, the full season's onboarding with 4 students), then 3 mixed days with every action unlocked. Each mixed day's students are written out in 'line', in the order they come (see scripts/gen/scripted_line.gd for every key an entry can have). An entry's 'tip' shows once when that student first reaches the window. On a written day, 'students' plus the rush must equal the line's length (a test checks it); the shift itself counts the line. Office hours, rush waves and events use game minutes like days.json, but early, because five or six students take only about an hour of game time. 'wall_days' are the full-season days whose Freedom Wall posts fit the day, 'rulebook_through' shows the rulebook's entries up to that full-season day and 'rulebook_new' lists the titles of the entries marked new that day. It is never saved and unlocks no achievements. days.json, the full season, never changes for it.",
+	"seed": 2026,
+	"first_day": 1,
+	"last_day": 4,
+	"spot_check_from_day": 2,
+	"days": {
+		"1": {
+			"onboarding": true,
+			"reject_reasons": ["missing_requirement"],
+			"actions": ["approve", "reject"],
+			"phase": "Prep week",
+			"intro": "Welcome to Window 3! Four early clearance applicants are lined up so you can learn the ropes. I'll guide you through scanning IDs, flagging mismatches, approvals and rejections.",
+			"rules": [
+				{ "text": "Scan the student ID (press S or drag it to the reader) to inspect their ISMIS record.", "text_touch": "Scan the student ID (tap the card reader, or drag the ID onto it) to inspect their ISMIS record.", "new": true },
+				{ "text": "Click a mismatched field on the paper and on ISMIS to flag it. Everything complete? Approve (1).", "text_touch": "Tap a mismatched field on the paper and on ISMIS to flag it. Everything complete? Approve.", "new": true },
+				{ "text": "Missing a clearance item? Turn away (5) and tick the exact items they need to bring.", "text_touch": "Missing a clearance item? Turn away and tick the exact items they need to bring.", "new": true }
+			],
+			"students": 4,
+			"patience_mistake_penalty": 12,
+			"start_line": 4,
+			"years": [4],
+			"visits": { "graduation_clearance": 1 },
+			"problems": { "missing_requirement": 0.5 },
+			"max_problems": 1,
+			"wall_days": [1],
+			"rulebook_through": 1
+		},
+		"2": {
+			"actions": ["fix", "route", "hold"],
+			"reject_reasons": ["identity_mismatch", "failed_prereq", "fake_signature", "office_closed", "wrong_department", "short_payment"],
+			"phase": "Enrollment rush",
+			"intro": "Enrollment day! From now on every tool at the window is yours. Stuck? The rulebook has every rule.",
+			"rules": [
+				{ "text": "Section full? Fix: move them to an open section with no schedule clash.", "new": true },
+				{ "text": "Unpaid balance in ISMIS? Send the student to the Cashier first.", "new": true },
+				{ "text": "Freshman locked out of ISMIS? If the birthday on the admission slip matches ISMIS, Fix: reset. If not, turn them away.", "new": true },
+				{ "text": "Favors are tempting. I spot-check three of your transactions at the end of every day.", "new": true }
+			],
+			"bulletin": {
+				"title": "Today's office bulletin",
+				"schedule": "8:00 AM–12:00 PM · Enrollment for 1st to 3rd years.",
+				"announcement": "Sections are filling up fast, freshmen are logging in to ISMIS for the first time, and the Cashier is open all morning.",
+				"policy": "Every action is unlocked from today. Check the papers against ISMIS before you stamp anything.",
+				"event_preview": "Expected today: Full sections, locked accounts and at least one student who knows somebody important."
+			},
+			"events": [
+				{ "at": 5, "id": "freshman_orientation_spillover", "kind": "event", "flash": "CAMPUS EVENT · Freshman orientation just let out—expect lost 1st-years at Window 3!", "banner": "Ate Bea (Window 2): “Freshman orientation just finished! Half of them think we issue PE uniforms—just check their papers.”" },
+				{ "at": 12, "id": "window1_section_crunch", "kind": "announcement", "flash": "WINDOW 1 · Kuya Jun: “Puno na ang morning sections sa IT ug Accounting!”", "banner": "Coworker Kuya Jun (Window 1): “Morning sections are filling up fast! Check the Schedule tab before approving.”" }
+			],
+			"students": 5,
+			"start_line": 5,
+			"years": [2, 3],
+			"visits": { "enroll_subject": 0.5, "enrollment_payment": 0.2, "first_year": 0.3 },
+			"traits": {},
+			"favor_chance": 0,
+			"no_id_chance": 0,
+			"harmless_chance": 0,
+			"max_problems": 2,
+			"line": [
+				{ "regular": "carlo_104", "visit": "enroll_subject", "no_id": true, "ceb": "Hala, nahulog akong ID sa 13C nga jeep! {id} akong ID number, saag na kaayo ko.", "en": "Oh man, my ID fell out on the 13C jeepney! My ID number is {id}, I'm a mess today.", "tip": "Tip: No ID card? Type the number they tell you into the ISMIS search box." },
+				{ "regular": "jericho_112", "problems": ["closed_section"], "visit": "enroll_subject", "ceb": "Ate/Kuya! Ako tong nag-atang sa {course} ganinang kadlawon. Palihug ingna ko nga naa pay bakante!", "en": "Hey! I've been camping out for {course} since dawn. Please tell me there's still a slot open!", "tip": "Tip: Section full? Fix: pick an open section that doesn't clash with their other classes." },
+				{ "problems": ["ismis_login"], "visit": "first_year", "tip": "Tip: Freshman locked out of ISMIS? Fix resets the account, but check the birthday on the admission slip first." },
+				{ "regular": "mae_118", "problems": ["unpaid_balance"], "visit": "enrollment_payment", "ceb": "Maayong buntag! Gi-alphabetize ug gi-color-code na nako akong slips para sa scholarship interview unya.", "en": "Good morning! I alphabetized and color-coded my slips for my scholarship interview later.", "tip": "Tip: Unpaid balance in ISMIS? Route them to the Cashier first." },
+				{ "problems": ["ismis_login", "identity_mismatch"], "visit": "first_year", "trait": "kapit", "tip": "Tip: Birthday doesn't match ISMIS? Turn them away, whoever they know. A favor skips the checks, and Ma'am Lorna spot-checks." }
+			],
+			"wall_days": [3],
+			"rulebook_through": 10,
+			"rulebook_new": ["Full section", "Unpaid balance", "Locked account", "Birthday doesn't match", "Two problems?", "Favors", "Sunglasses indoors"]
+		},
+		"3": {
+			"phase": "Adjustment",
+			"intro": "Add/drop day. Adviser signatures, overloads and prerequisites all land on your desk.",
+			"rules": [
+				{ "text": "Adding a subject needs the adviser's signature. Missing? Send them to Consultation. On break? Hold them on the bench.", "new": true },
+				{ "text": "Check every signature against the adviser specimen in ISMIS. Fakes are rejected.", "new": true },
+				{ "text": "Over 24 units is an overload. Send it to the Dean's office.", "new": true },
+				{ "text": "Grades tab: a 5.0 in the prerequisite means reject. An INC goes to Consultation.", "new": true }
+			],
+			"bulletin": {
+				"title": "Today's office bulletin",
+				"schedule": "8:00 AM–12:00 PM · Adding and dropping subjects.",
+				"announcement": "Consultation opens late this morning. The Dean's office takes overload requests all morning.",
+				"policy": "Compare every adviser signature with the specimen in ISMIS, and check the Grades tab before you approve a subject.",
+				"event_preview": "Expected today: A rush of scholars adding subjects before their interviews."
+			},
+			"events": [
+				{ "at": 22, "id": "emergency_prereq_memo", "kind": "announcement", "flash": "REGISTRAR MEMO · Strict audit on prerequisite grades (5.0 vs INC) today", "banner": "Ma'am Lorna: “Ayaw kalimti ang Grades tab! A 5.0 in the prerequisite is a hard reject; an INC goes to Consultation.”" },
+				{ "at": 28, "id": "scholarship_deadline_rush", "kind": "event", "flash": "SCHOLARSHIP RUSH · Scholars need 18+ units validated before their interview!", "banner": "OAS Advisory: Scholarship interviewees are lining up to add subjects—verify their adviser signatures against the specimen sheet." }
+			],
+			"students": 3,
+			"start_line": 3,
+			"rush": [{ "at": 30, "count": 2 }],
+			"years": [2, 3],
+			"visits": { "add_subject": 0.7, "enroll_subject": 0.3 },
+			"traits": {},
+			"favor_chance": 0,
+			"no_id_chance": 0,
+			"harmless_chance": 0,
+			"max_problems": 2,
+			"offices": {
+				"consultation": { "windows": [{ "from": 0, "to": 25, "status": "break" }] },
+				"dean": { "default": "open" }
+			},
+			"line": [
+				{ "regular": "carlo_104", "problems": ["missing_signature"], "visit": "add_subject", "ceb": "Carlo (#104) na pud! Naa na koy ID karon, ha, bantay lang kon ang pirma na pud ni Engr. ang kulang.", "en": "Carlo (#104) again! Got my ID today—bet it's the adviser's signature that's missing now.", "tip": "Tip: No adviser signature? Send them to Consultation. Office on break? Hold them on the bench until it opens." },
+				{ "problems": ["fake_signature"], "visit": "add_subject", "tip": "Tip: Compare the signature with the adviser specimen in ISMIS. A fake gets rejected." },
+				{ "problems": ["failed_prereq"], "visit": "enroll_subject", "tip": "Tip: Check the Grades tab. A 5.0 in the prerequisite means reject." },
+				{ "regular": "mae_118", "problems": ["inc_prereq"], "visit": "enroll_subject", "course": ["ACC 211", "ACC 221"], "ceb": "Mae (#118) balik! Gi-double check na nako akong prereqs sa Grades tab, kompleto gyud unta ni.", "en": "Mae (#118) again! I double-checked my prereqs on the Grades tab—this should be in order.", "tip": "Tip: An INC in the prerequisite isn't a reject. It goes to Consultation." },
+				{ "regular": "jericho_112", "problems": ["overload"], "visit": "add_subject", "ceb": "Last adjustment na gyud ni nako, promise! Kon ma-okay ni, librehon tika og banana cue sa gawas.", "en": "This is my very last adjustment, I promise! If this goes through, I owe you banana cue outside.", "tip": "Tip: Over 24 units after adding? Send them to the Dean's office." }
+			],
+			"wall_days": [7, 8],
+			"rulebook_through": 10,
+			"rulebook_new": ["No signature", "Fake signature", "On break", "Overload", "Failed prerequisite", "INC in the prerequisite"]
+		},
+		"4": {
+			"phase": "Extension and payments",
+			"intro": "The last day of the season. Only two departments may still adjust, and Window 3 takes tuition payments too.",
+			"departments": ["Dept. of Accountancy", "Dept. of Civil Engineering"],
+			"rules": [
+				{ "text": "Only Accountancy and Civil Engineering may add or enroll today. Check the Department in ISMIS. Anyone else? Turn away: Wrong department.", "new": true },
+				{ "text": "Count the cash in the tray against the Amount due in ISMIS. Exact? Approve. Short? Turn away: Short payment.", "new": true },
+				{ "text": "Paid too much? Fix and give the exact change: the cash minus the Amount due.", "new": true }
+			],
+			"bulletin": {
+				"title": "Today's office bulletin",
+				"schedule": "8:00 AM–12:00 PM · Extension day and the tuition payment window.",
+				"announcement": "Extension is open for Accountancy and Civil Engineering only. Window 3 also takes tuition payments today.",
+				"policy": "Check the Department on the ISMIS record before anything else, and count every peso against the Amount due.",
+				"event_preview": "Expected today: Students from other departments hoping for one last change, and a few miscounted envelopes."
+			},
+			"events": [
+				{ "at": 6, "id": "extension_list_reminder", "kind": "announcement", "flash": "EXTENSION · Accountancy and Civil Engineering only. Check the Department in ISMIS first!", "banner": "Ma'am Lorna: “Bisan kompleto ang papeles, kon wala sa lista ang department, dili gyud pwede. Be kind, but turn them away.”" },
+				{ "at": 25, "id": "payment_count_reminder", "kind": "announcement", "flash": "PAYMENT WINDOW · Count the cash against the Amount due in ISMIS before you stamp!", "banner": "Ma'am Lorna: “Ihapa ang kwarta. Kulang? Pabalika. Sobra? Hatagi og sakto nga sukli. Count first, then stamp.”" }
+			],
+			"students": 5,
+			"start_line": 5,
+			"years": [2, 3, 4],
+			"visits": { "tuition_payment": 0.6, "add_subject": 0.4 },
+			"traits": {},
+			"favor_chance": 0,
+			"no_id_chance": 0,
+			"harmless_chance": 0,
+			"max_problems": 2,
+			"line": [
+				{ "regular": "jericho_112", "problems": ["wrong_department"], "visit": "add_subject", "ceb": "Ingon ko gahapon last na to... pero extension man karon, di ba? Usa na lang gyud, palihug!", "en": "I said yesterday was my last one... but it's extension day, right? Just one more, please!", "tip": "Tip: Extension day. Check the Department in ISMIS: only Accountancy and Civil Engineering may adjust." },
+				{ "visit": "tuition_payment", "program": "BSA", "trait": "impatient", "tip": "Tip: Count the cash against the Amount due in ISMIS. Exact? Approve." },
+				{ "problems": ["short_payment"], "visit": "tuition_payment", "program": "BSCE", "trait": "palusot", "tip": "Tip: Less cash than the Amount due? Turn away: Short payment, even if they insist." },
+				{ "regular": "mae_118", "visit": "add_subject", "course": ["ACC 211", "ACC 221"], "ceb": "Mag-add pa ko og usa ka Accounting subject para sa akong scholarship maintaining load!", "en": "I'm adding one more Accounting subject to meet my scholarship maintaining load!" },
+				{ "problems": ["overpayment"], "visit": "tuition_payment", "program": "BSA", "tip": "Tip: Paid too much? Fix and hand back the exact change." }
+			],
+			"wall_days": [7, 9, 10],
+			"rulebook_through": 10,
+			"rulebook_new": ["Wrong department", "Short payment", "Give change", "Sweaty and scowling", "Side-eye and a smirk"]
+		}
+	}
+}

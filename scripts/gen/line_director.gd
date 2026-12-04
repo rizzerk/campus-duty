@@ -73,7 +73,7 @@ static func order(students: Array, day: int, seed_value: int, arrivals_rush: Arr
 
 ## Problems that appear for the first time on this day.
 static func new_problems(day: int) -> Array:
-	var days: Dictionary = GameData.json("days")
+	var days: Dictionary = GameData.days()
 	var found: Array = []
 	for id: String in GameData.day(day).get("problems", {}):
 		var first := -1

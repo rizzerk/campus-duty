@@ -28,7 +28,7 @@ var _opened_ms: int = 0
 func _ready() -> void:
 	# Opened on its own (say, with F6 in the editor) there's no day to post about.
 	if GameState.last_summary.is_empty():
-		GameState.go_to("calendar")
+		GameState.go_to(GameState.day_start_scene())
 		return
 	Sfx.play_bgm("menu")
 	_text = GameData.json("freedom_wall")["screen"]

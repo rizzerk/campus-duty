@@ -21,13 +21,30 @@ static func open(parent: Control, day: int) -> Rulebook:
 
 
 ## Topics with at least one rule unlocked by this day, each with only its unlocked entries.
+## Entries carry full-season days; a Quick Season day says which ones it covers (see through()).
 static func unlocked_topics(day: int) -> Array:
 	var topics: Array = []
+	var last := through(day)
 	for topic: Dictionary in GameData.json("rulebook")["topics"]:
-		var entries: Array = topic["entries"].filter(func(entry: Dictionary) -> bool: return int(entry["day"]) <= day)
+		var entries: Array = topic["entries"].filter(func(entry: Dictionary) -> bool: return int(entry["day"]) <= last)
 		if not entries.is_empty():
 			topics.append({ "name": topic["name"], "entries": entries })
 	return topics
+
+
+## The last full-season day whose rules are open: the day itself, or a Quick Season day's
+## "rulebook_through" (its mixed days open every rule at once).
+static func through(day: int) -> int:
+	return int(GameData.day(day).get("rulebook_through", day))
+
+
+## Is this entry one of today's new rules? Its day is today, or, on a Quick Season day, its title
+## is in the day's "rulebook_new" list (a mixed day teaches parts of several full-season days).
+static func is_new(entry: Dictionary, day: int) -> bool:
+	var info := GameData.day(day)
+	if info.has("rulebook_new"):
+		return info["rulebook_new"].has(entry["title"])
+	return int(entry["day"]) == day
 
 
 func _build(day: int) -> void:
@@ -83,7 +100,7 @@ func _build(day: int) -> void:
 func _topic_with_todays_rule() -> int:
 	for i in _topics.size():
 		for entry: Dictionary in _topics[i]["entries"]:
-			if int(entry["day"]) == _day:
+			if is_new(entry, _day):
 				return i
 	return _topics.size() - 1
 
@@ -99,7 +116,7 @@ func _show(index: int) -> void:
 	for entry: Dictionary in _topics[index]["entries"]:
 		var block := VBoxContainer.new()
 		block.add_theme_constant_override("separation", 2)
-		var new_today: bool = int(entry["day"]) == _day
+		var new_today := is_new(entry, _day)
 		block.add_child(UiKit.label(entry["title"] + ("   NEW" if new_today else ""), 21, UiKit.RED if new_today else UiKit.INK))
 		block.add_child(UiKit.wrapped(UiKit.say(entry), 18, Color("#3a463e")))
 		_content.add_child(block)

@@ -23,12 +23,16 @@ const LOOKS := {
 const SHEET := Rect2(60, 36, 640, 648)
 const SIDE := Rect2(740, 36, 490, 648)
 const ROW_TEXT := Color("#3a463e")
+## Keys are ignored this long after the evaluation opens, so a double Enter on the Freedom Wall
+## can't skip it (after a Quick Season, Enter starts another one straight away).
+const KEY_GRACE_MS := 400
 const RULE_LINE := Color("#b3a888")
 
 var _text: Dictionary = {}
 var _look: Dictionary = {}
 var _totals: Dictionary = {}
 var _leaving: bool = false
+var _opened_ms: int = 0
 
 
 func _ready() -> void:
@@ -37,6 +41,7 @@ func _ready() -> void:
 		GameState.go_to("title")
 		return
 	Sfx.play_bgm("menu")
+	_opened_ms = Time.get_ticks_msec()
 	var data: Dictionary = GameData.json("endings")
 	_text = data["screen"]
 	var result := Evaluation.ending(GameState.results)
@@ -61,6 +66,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	# Ignore key repeats, so a held Enter from the day report can't skip the evaluation.
 	if not (event is InputEventKey) or not event.pressed or event.echo:
 		return
+	if Time.get_ticks_msec() - _opened_ms < KEY_GRACE_MS:
+		return
 	# Keys click like the buttons do (UiKit.button plays the click on press).
 	if event.keycode == KEY_ESCAPE:
 		Sfx.play("click")
@@ -78,7 +85,7 @@ func _main_menu() -> void:
 
 
 ## To the save slots, so the next season never replaces this finished one without the player
-## choosing its slot.
+## choosing its slot. After a Quick Season, straight into another one.
 func _new_season() -> void:
 	if not _leaving:
 		_leaving = true
@@ -251,7 +258,8 @@ func _side(result: Dictionary, ending_data: Dictionary) -> Control:
 	menu.size_flags_stretch_ratio = 1.0
 	menu.pressed.connect(_main_menu)
 	buttons.add_child(menu)
-	var again := UiKit.button(_text["new_season"], UiKit.GOLD, UiKit.INK, 24)
+	# After a Quick Season, the same button plays it again (choose_new_season knows).
+	var again := UiKit.button(_text["quick_again" if GameData.is_quick() else "new_season"], UiKit.GOLD, UiKit.INK, 24)
 	again.custom_minimum_size.y = 64
 	again.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	again.size_flags_stretch_ratio = 1.4
