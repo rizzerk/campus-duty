@@ -40,11 +40,13 @@ func _ready() -> void:
 	add_child(row)
 	var info := GameData.day(GameState.day)
 	if UiKit.touch_mode():
-		# As tall as the bar allows and apart, so a thumb doesn't hit the wrong one.
-		for item: Array in [["Pause", pause_pressed], ["Rulebook", rulebook_pressed]]:
-			var button := UiKit.button(item[0], UiKit.GOLD, UiKit.INK, 22)
+		# Symbols, not words: two bars for pause, an open book for the rulebook. As tall as the bar
+		# allows and apart, so a thumb doesn't hit the wrong one.
+		for item: Array in [["pause", pause_pressed], ["book", rulebook_pressed]]:
+			var button := UiKit.button("", UiKit.GOLD, UiKit.INK, 22)
 			button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			button.custom_minimum_size = Vector2(120, 56)
+			button.custom_minimum_size = Vector2(88, 56)
+			IconGlyph.on(button, item[0])
 			var pressed_signal: Signal = item[1]
 			button.pressed.connect(func() -> void: pressed_signal.emit())
 			row.add_child(button)
