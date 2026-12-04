@@ -92,6 +92,10 @@ There are 24 in all. Unlocks and lifetime counters are kept across seasons and r
 
 After day 10, the supervisor's evaluation gives one of three endings based on weighted accuracy, integrity and how many shifts the line gave up on: **kept the post**, **on probation**, or **not renewed**.
 
+### Quick Season (about 10 minutes)
+
+The title's **Quick Season** button plays a short version for demos: a 4-student tutorial, then three mixed days with every action unlocked (enrollment rush, adjustment, extension and payments). The mixed days' students are written out in `data/quick_season.json`, so every player meets the same 15 students, every problem type and tool, and each regular's story, with a one-line tip the first time each problem comes up. Each day opens on Ma'am Lorna's memo (there's no calendar), and ends with the day report and the Freedom Wall; after the last day comes her evaluation, as in the full season. A Quick Season is never saved and unlocks no achievements; the full season (`data/days.json`) doesn't change for it. Between players: Pause, Back to title, Quick Season.
+
 ## Problem types
 
 | Problem | Correct handling |
@@ -100,6 +104,7 @@ After day 10, the supervisor's evaluation gives one of three endings based on we
 | Closed section | Section picker |
 | Unpaid balance | Send to Cashier |
 | Can't log in to ISMIS | Reset at the window |
+| Birthday on the admission slip doesn't match ISMIS | Turn away: Details don't match the record (never reset) |
 | Missing adviser signature | Send to Consultation |
 | Overload (over 24 units) | Send to Dean's office |
 | Fake signature | Reject |
@@ -126,7 +131,7 @@ After day 10, the supervisor's evaluation gives one of three endings based on we
 
 ## Status
 
-**Playable now:** the whole season, days 1–10, from the season calendar and morning memo through the shift to the day report and the Freedom Wall. This covers full Day 1 onboarding with Ma'am Lorna, Day 2+ office bulletins (no repeated tutorial), inspection, all five actions, the section picker, ISMIS resets, live offices and the Hold bench, the extension-day department check, the day 10 payment window with its change drawer, student traits and personalities, recurring regulars (`#112`, `#104`, `#118`), mid-shift special events, a living line (waiting students check phones, fan themselves, sigh, cheer a fast run, and bark short Bisaya lines in speech bubbles), in-the-zone streaks with layered music, rule bending, both live mid-shift and end-of-day spot checks, achievements, the Freedom Wall's posts after each day, and Ma'am Lorna's end-of-season evaluation with its three endings (kept the post, on probation, not renewed) and what happened to each regular. The title screen has three save slots: the season saves when it starts, after every shift and at the start of each day, and Continue picks up the season played last. A shift in progress isn't saved (that day starts over), a finished day picks up at the next day's calendar, and a finished season reopens the evaluation.
+**Playable now:** the whole season, days 1–10, from the season calendar and morning memo through the shift to the day report and the Freedom Wall. This covers full Day 1 onboarding with Ma'am Lorna, Day 2+ office bulletins (no repeated tutorial), inspection, all five actions, the section picker, ISMIS resets, live offices and the Hold bench, the extension-day department check, the day 10 payment window with its change drawer, student traits and personalities, recurring regulars (`#112`, `#104`, `#118`), mid-shift special events, a living line (waiting students check phones, fan themselves, sigh, cheer a fast run, and bark short Bisaya lines in speech bubbles), in-the-zone streaks with layered music, rule bending, both live mid-shift and end-of-day spot checks, achievements, the Freedom Wall's posts after each day, and Ma'am Lorna's end-of-season evaluation with its three endings (kept the post, on probation, not renewed) and what happened to each regular. The Quick Season plays a 10-minute version of all of it for demos. The title screen has three save slots: the season saves when it starts, after every shift and at the start of each day, and Continue picks up the season played last. A shift in progress isn't saved (that day starts over), a finished day picks up at the next day's calendar, and a finished season reopens the evaluation.
 
 **Still to come:** the SA creator and settings screen; desk upgrades; audio and final art.
 
@@ -137,6 +142,8 @@ Open `project.godot` in Godot 4 and press F5. The rules, generator, save and ach
 ```sh
 GODOT="/path/to/Godot_v4.7.1-stable_win64.exe" sh tests/run_tests.sh
 ```
+
+Debug builds can jump straight to a Quick Season day with `godot --path . -- --quick --day=3`, and the balance sim plays it with `--quick` (its table's `secs` column is each shift's length in real seconds).
 
 ### On an Android phone
 

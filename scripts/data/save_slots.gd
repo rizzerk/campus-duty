@@ -78,7 +78,8 @@ static func unpack(data: Variant) -> Dictionary:
 	var version: Variant = data.get("version")
 	if not _is_number(version) or float(version) < 1.0 or float(version) > VERSION:
 		return {}
-	var days: Dictionary = GameData.json("days")
+	# Only the full season is ever saved (a Quick Season never is), so its days bound the check.
+	var days: Dictionary = GameData.json(GameData.FULL_SEASON)
 	var first := int(days["first_day"])
 	var last := int(days["last_day"])
 	var day_value: Variant = _whole(data.get("day"), first, last)

@@ -1,7 +1,9 @@
 extends Node
 ## The season in progress: which day it is, the seed that makes it replayable, and how each shift
 ## went. Also moves between the daily screens, and saves the season to its slot (see SaveSlots)
-## when it starts, after every shift and at the start of every day.
+## when it starts, after every shift and at the start of every day. A Quick Season (the short demo
+## season in data/quick_season.json) is never saved, unlocks no achievements and skips the
+## calendar: each day opens on the morning memo.
 
 const SCENES := {
 	"calendar": "res://scenes/day/calendar.tscn",
@@ -32,18 +34,44 @@ var open_slots_on_title: bool = false
 ## Starts a season in in_slot (1 to SaveSlots.SLOTS, from the title's save slots), or unsaved
 ## when it's 0.
 func start_new_game(seed_value: int = 0, in_slot: int = 0) -> void:
+	GameData.use_season(GameData.FULL_SEASON)
 	slot = in_slot
 	base_seed = seed_value if seed_value > 0 else randi_range(1, 99999)
-	day = int(GameData.json("days")["first_day"])
+	day = int(GameData.days()["first_day"])
 	results.clear()
 	save_game()
 	go_to("calendar")
 
 
+## Starts the Quick Season from its first day, with its own fixed seed so every player gets the
+## same students. It isn't saved: a new one always starts fresh.
+func start_quick_season() -> void:
+	prepare_quick_season()
+	go_to(day_start_scene())
+
+
+## The Quick Season's first day, set up but not opened yet (start_quick_season opens it).
+func prepare_quick_season() -> void:
+	GameData.use_season(GameData.QUICK_SEASON)
+	slot = 0
+	base_seed = maxi(1, int(GameData.days().get("seed", 1)))
+	day = int(GameData.days()["first_day"])
+	results.clear()
+	last_summary = {}
+	last_history = []
+
+
+## The first screen of a day: the season calendar, or straight to the memo in the Quick Season.
+func day_start_scene() -> String:
+	return "memo" if GameData.is_quick() else "calendar"
+
+
 ## Picks a saved season back up where it stopped: the day it was on (from the calendar), the next
 ## day if that day's shift was finished, or the evaluation once the last day is done. Returns
-## false, and changes nothing, if the slot holds no usable save.
+## false, and changes nothing else, if the slot holds no usable save. Saves are always full seasons,
+## so the full season is switched back on first, before anything reads the save.
 func continue_game(from_slot: int) -> bool:
+	GameData.use_season(GameData.FULL_SEASON)
 	var entry := SaveSlots.read(from_slot)
 	if entry["state"] != SaveSlots.STATE_OK:
 		return false
@@ -58,8 +86,12 @@ func continue_game(from_slot: int) -> bool:
 	return true
 
 
-## From the evaluation: back to the title with the save slots open.
+## From the evaluation: back to the title with the save slots open, or, after a Quick Season,
+## straight into another one.
 func choose_new_season() -> void:
+	if GameData.is_quick():
+		start_quick_season()
+		return
 	open_slots_on_title = true
 	go_to("title")
 
@@ -76,7 +108,7 @@ func start_shift() -> void:
 
 func finish_shift(summary: Dictionary, history: Array) -> void:
 	Scoring.finish(summary, history, base_seed, day)
-	PlaytestLog.append(PlaytestLog.entry(summary, history, day, base_seed))
+	PlaytestLog.append(PlaytestLog.entry(summary, history, day, base_seed, _log_extra()))
 	last_summary = summary
 	last_history = history
 	results[day] = summary
@@ -100,19 +132,19 @@ func season_stars() -> int:
 ## After the last day the Freedom Wall opens the evaluation instead, and a new season goes
 ## through start_new_game, so this never runs past the last day.
 func next_day() -> void:
-	day = mini(day + 1, int(GameData.json("days")["last_day"]))
+	day = mini(day + 1, int(GameData.days()["last_day"]))
 	save_game()
-	go_to("calendar")
+	go_to(day_start_scene())
 
 
 func is_last_day() -> bool:
-	return day >= int(GameData.json("days")["last_day"])
+	return day >= int(GameData.days()["last_day"])
 
 
 ## Buttons the player has learned so far. Each day can unlock new ones.
 func unlocked_actions() -> Array:
 	var actions: Array = []
-	for number in range(int(GameData.json("days")["first_day"]), day + 1):
+	for number in range(int(GameData.days()["first_day"]), day + 1):
 		actions.append_array(GameData.day(number).get("actions", []))
 	return actions
 
@@ -120,7 +152,7 @@ func unlocked_actions() -> Array:
 ## Reject reasons the player has learned so far, in the order they were introduced.
 func unlocked_reject_reasons() -> Array:
 	var reasons: Array = []
-	for number in range(int(GameData.json("days")["first_day"]), day + 1):
+	for number in range(int(GameData.days()["first_day"]), day + 1):
 		reasons.append_array(GameData.day(number).get("reject_reasons", []))
 	return reasons
 
@@ -149,19 +181,22 @@ static func press_escape() -> void:
 ## Debug builds only: `godot --path . -- --day=6 --seed=42 --scene=memo` starts straight at that
 ## day for playtesting. Returns true when it took over, so the splash can skip its intro.
 ## --day is required, even with --scene=evaluation (which plays out a made-up season, see
-## DebugSeason, and opens the end-of-season evaluation).
+## DebugSeason, and opens the end-of-season evaluation). Add --quick for the Quick Season's days
+## (its own seed unless --seed is given).
 func debug_jump() -> bool:
 	if not OS.is_debug_build():
 		return false
 	var args := debug_args()
 	if not args.has("day") or not String(args["day"]).is_valid_int():
 		return false
-	var days: Dictionary = GameData.json("days")
+	# --quick plays the Quick Season's days instead of the full season's.
+	GameData.use_season(GameData.QUICK_SEASON if args.has("quick") else GameData.FULL_SEASON)
+	var days: Dictionary = GameData.days()
 	# A jump plays a made-up season, so it never touches the player's saves.
 	slot = 0
 	day = clampi(String(args["day"]).to_int(), int(days["first_day"]), int(days["last_day"]))
 	var seed_text := String(args.get("seed", ""))
-	base_seed = maxi(1, seed_text.to_int()) if seed_text.is_valid_int() else 1
+	base_seed = maxi(1, seed_text.to_int()) if seed_text.is_valid_int() else maxi(1, int(days.get("seed", 1)))
 	results.clear()
 	var scene := String(args.get("scene", "window"))
 	if scene not in DEBUG_SCENES:
@@ -175,7 +210,7 @@ func debug_jump() -> bool:
 		last_summary = results.get(day, {})
 		last_history = []
 	# tests/smoke.sh looks for this line to know the jump really happened.
-	print("debug_jump: day %d seed %d -> %s" % [day, base_seed, scene])
+	print("debug_jump: %sday %d seed %d -> %s" % ["quick " if GameData.is_quick() else "", day, base_seed, scene])
 	go_to(scene)
 	return true
 
@@ -184,7 +219,14 @@ func debug_jump() -> bool:
 func log_failed_attempt(summary: Dictionary, history: Array) -> void:
 	summary["stars"] = 0
 	summary["integrity"] = Evaluation.integrity(summary)
-	PlaytestLog.append(PlaytestLog.entry(summary, history, day, base_seed, { "retried": true }))
+	var extra := _log_extra()
+	extra["retried"] = true
+	PlaytestLog.append(PlaytestLog.entry(summary, history, day, base_seed, extra))
+
+
+## Marks Quick Season shifts in the playtest log, so their length can be measured on their own.
+func _log_extra() -> Dictionary:
+	return { "season": "quick" } if GameData.is_quick() else {}
 
 
 ## The `--key=value` arguments after `--` on the command line. A bare `--key` reads as "true".

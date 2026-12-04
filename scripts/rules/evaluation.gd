@@ -5,20 +5,24 @@ extends RefCounted
 ## report, the balance sim and the tests all agree. Numbers live in balance.json ("scoring") and
 ## data/endings.json.
 
-## Problem id -> first day it shows up. Filled on first use; days.json doesn't change mid-game.
+## Problem id -> first day it shows up, in the season being played. Filled on first use and again
+## when the season changes (the full season and the Quick Season start problems on different days).
 static var _first_days: Dictionary = {}
+static var _first_days_quick: bool = false
 
 
 static func settings() -> Dictionary:
 	return GameData.json("balance")["scoring"]
 
 
-## The first day a problem can show up, from days.json, or -1 if no day has it.
+## The first day a problem can show up in the season being played, or -1 if no day has it.
 static func first_day_of(problem: String) -> int:
-	if _first_days.is_empty():
-		var days: Dictionary = GameData.json("days")
+	if _first_days.is_empty() or _first_days_quick != GameData.is_quick():
+		_first_days.clear()
+		_first_days_quick = GameData.is_quick()
+		var days: Dictionary = GameData.days()
 		for number in range(int(days["first_day"]), int(days["last_day"]) + 1):
-			for id: String in GameData.day(number).get("problems", {}):
+			for id: String in GameData.day_problems(number):
 				if not _first_days.has(id):
 					_first_days[id] = number
 	return int(_first_days.get(problem, -1))

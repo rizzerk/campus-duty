@@ -8,6 +8,7 @@
 	"continue_none": "No season to continue yet. Start one with New season.",
 	"continue_failed": "That save can't be read anymore",
 	"new_season": "N  New season",
+	"quick_season": "Q  Quick Season (10 min)",
 	"settings_label": "Settings",
 	"achievements_label": "Achievements",
 	"credits_label": "Credits",

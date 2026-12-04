@@ -38,7 +38,7 @@ static func conditions(summary: Dictionary, history: Array, day: int) -> Array:
 		found.append(["%s_%s" % [id, "bad" if botched else "good"]])
 		regulars += 1
 	# The day's own post comes early, so a busy day doesn't crowd it out.
-	found.append(["day_%d" % day])
+	found.append(wall_days(day).map(func(number: int) -> String: return "day_%d" % number))
 	var stars := int(summary.get("stars", 0))
 	if not lost and stars >= 3:
 		found.append(["great_day"])
@@ -79,9 +79,10 @@ static func posts(summary: Dictionary, history: Array, day: int, seed_value: int
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var by_when := {}
+	var fits := wall_days(day)
 	for post: Dictionary in GameData.json("freedom_wall")["posts"]:
 		var days: Array = post.get("days", [])
-		if not days.is_empty() and not days.has(day) and not days.has(float(day)):
+		if not days.is_empty() and not days.any(func(number: Variant) -> bool: return fits.has(int(number))):
 			continue
 		var when := String(post.get("when", ""))
 		if not by_when.has(when):
@@ -114,6 +115,16 @@ static func posts(summary: Dictionary, history: Array, day: int, seed_value: int
 			"likes": rng.randi_range(mini(low, high), maxi(low, high)),
 		})
 	return shown
+
+
+## The full-season days whose posts fit this day ("day_6" posts, "days" lists): the day itself, or
+## a Quick Season day's "wall_days" (one quick day covers several full-season days).
+static func wall_days(day: int) -> Array:
+	var info: Dictionary = GameData.days()["days"].get(str(day), {})
+	var numbers: Array = []
+	for number: Variant in info.get("wall_days", [day]):
+		numbers.append(int(number))
+	return numbers
 
 
 ## The seed for a day's wall, from the season's seed, so a replayed day shows the same posts.

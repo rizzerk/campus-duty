@@ -304,11 +304,11 @@ func _test_regular_brings_their_department() -> void:
 	var appearance := { "slot": 3, "ceb": "x", "en": "x" }
 	var outsider := StudentGen.make(21, day, ["wrong_department"])
 	_check(outsider["problems"].has("wrong_department"), "the outsider starts with the turn-away")
-	ShiftEvents._apply_regular(outsider, listed, appearance)
+	ShiftEvents.apply_regular(outsider, listed, appearance)
 	_check(not outsider["problems"].has("wrong_department"), "%s on the list clears the turn-away" % listed["name"])
 	var insider := StudentGen.make(21, day, ["overload"])
 	_check(not insider["problems"].has("wrong_department"), "the insider starts without the turn-away")
-	ShiftEvents._apply_regular(insider, unlisted, appearance)
+	ShiftEvents.apply_regular(insider, unlisted, appearance)
 	_check(insider["problems"].has("wrong_department"), "%s off the list brings the turn-away" % unlisted["name"])
 
 
@@ -352,12 +352,12 @@ func _test_regulars_fit_their_program() -> void:
 	var student := StudentGen.make(21, 7)
 	student["priority"] = "grad"
 	var regular: Dictionary = GameData.json("events")["regulars"][0]
-	ShiftEvents._apply_regular(student, regular, { "slot": 3, "ceb": "x", "en": "x" })
+	ShiftEvents.apply_regular(student, regular, { "slot": 3, "ceb": "x", "en": "x" })
 	_check(student["priority"] == "", "a regular never inherits GRAD from the slot")
 	# A regular whose data sets a priority keeps it.
 	var pwd_regular := regular.duplicate()
 	pwd_regular["priority"] = "pwd"
-	ShiftEvents._apply_regular(student, pwd_regular, { "slot": 3, "ceb": "x", "en": "x" })
+	ShiftEvents.apply_regular(student, pwd_regular, { "slot": 3, "ceb": "x", "en": "x" })
 	_check(student["priority"] == "pwd", "a regular's own priority from data is kept")
 
 

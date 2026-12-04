@@ -107,10 +107,26 @@ static func _roll_trait(rng: RandomNumberGenerator, student: Dictionary, day: Di
 		if not visits.is_empty() and not visits.has(student["visit"]):
 			continue
 		if rng.randf() < float(day["traits"][id]):
-			student["trait"] = id
+			give_trait(student, id)
 			break
-	if student["trait"] != "":
-		student["portrait"] = PortraitGen.with_tell(student["portrait"], student["seed"], traits[student["trait"]]["tell"])
+
+
+## Gives the student this trait and its visual tell on the portrait. A scripted line (the Quick
+## Season) uses it to pick a trait instead of rolling one; call retell() after, so they talk like it.
+static func give_trait(student: Dictionary, id: String) -> void:
+	student["trait"] = id
+	student["portrait"] = PortraitGen.with_tell(student["portrait"], student["seed"], GameData.json("traits")[id]["tell"])
+	var from_trait: String = GameData.json("traits")[id].get("favor", "")
+	if from_trait != "":
+		student["favor"] = from_trait
+
+
+## Picks what the student says again, after a scripted line changed their trait, favor or ID card.
+## Seeded from the student, so the same student always says the same thing.
+static func retell(student: Dictionary) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(student["seed"]) * 71 + 3
+	student["line"] = _make_line(rng, student)
 
 
 ## Kapit students always push for a favor; anyone else might, whether or not they need one, so
@@ -159,9 +175,13 @@ static func program_info(code: String) -> Dictionary:
 
 
 ## Is this student's department missing from today's list? Always false on days without one.
+## The department list only covers adjusting (adding or enrolling a subject), so a student who
+## came for anything else, like paying tuition, is never outside it.
 static func outside_departments(student: Dictionary) -> bool:
 	var allowed: Array = GameData.day(int(student["day"])).get("departments", [])
-	return not allowed.is_empty() and not allowed.has(student["record"]["department"])
+	if allowed.is_empty() or not GameData.problem(WRONG_DEPARTMENT)["visits"].has(student["visit"]):
+		return false
+	return not allowed.has(student["record"]["department"])
 
 
 ## Keeps wrong_department in step with the student's department after something changes it (a
@@ -314,7 +334,8 @@ static func _make_papers(rng: RandomNumberGenerator, student: Dictionary, progra
 
 
 static func _roll_problems(rng: RandomNumberGenerator, student: Dictionary, day: Dictionary) -> void:
-	var candidates: Array = day["problems"].keys()
+	# A scripted day (the Quick Season) has no "problems" roll; its students come pinned.
+	var candidates: Array = day.get("problems", {}).keys()
 	_shuffle(rng, candidates)
 	# Problems that build on another one (an impostor needs a locked account to reset) go last.
 	candidates.sort_custom(func(a: String, b: String) -> bool: return GameData.problem(a).get("requires", []).size() < GameData.problem(b).get("requires", []).size())

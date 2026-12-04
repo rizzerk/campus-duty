@@ -69,6 +69,8 @@ func _ready() -> void:
 		screen.closed.connect(func() -> void:
 			_achievements_open = false
 			trophies.text = "Achievements"))
+	# Nothing unlocks in the Quick Season, so the button would only show someone else's list.
+	trophies.visible = Achievements.counts_now()
 	foot.add_child(trophies)
 	var next := UiKit.button("Enter  Continue", UiKit.GOLD, UiKit.INK, 26)
 	next.custom_minimum_size = Vector2(300, 64)

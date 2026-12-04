@@ -68,7 +68,7 @@ func unlock(id: String) -> bool:
 
 ## After each call at the window. `student` is who was at the window when the call was made.
 func record_decision(shift: ShiftState, student: Dictionary) -> void:
-	if shift.history.is_empty():
+	if shift.history.is_empty() or not counts_now():
 		return
 	var entry: Dictionary = shift.history[-1]
 	var context := {
@@ -89,12 +89,21 @@ func record_decision(shift: ShiftState, student: Dictionary) -> void:
 
 ## When a shift is over and scored (or the line gave up).
 func record_shift(summary: Dictionary, history: Array, day: int, season: Dictionary = {}) -> void:
+	if not counts_now():
+		return
 	_unlock_all(AchievementRules.after_shift(summary, history, day, season))
 
 
 ## One-off moments the rules can't see in the history, like calling a priority student.
 func record_event(id: String) -> void:
-	unlock(id)
+	if counts_now():
+		unlock(id)
+
+
+## Achievements come from the full season only: a Quick Season (the demo) leaves them alone, so
+## every player at a demo starts from the same place.
+static func counts_now() -> bool:
+	return not GameData.is_quick()
 
 
 ## Clears everything. For a future settings screen and for tests.

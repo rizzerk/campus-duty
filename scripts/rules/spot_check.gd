@@ -5,8 +5,11 @@ extends RefCounted
 ## seeded, so a replayed day gets the same check.
 
 
+## From balance.json "spot_check" "from_day", or the season's own "spot_check_from_day" (the
+## Quick Season starts checking on its first mixed day).
 static func applies(day: int) -> bool:
-	return day >= int(GameData.json("balance")["spot_check"]["from_day"])
+	var from_day: Variant = GameData.days().get("spot_check_from_day", GameData.json("balance")["spot_check"]["from_day"])
+	return day >= int(from_day)
 
 
 ## Indices into history, drawn without replacement. Bent transactions weigh bend_weight, the rest 1.

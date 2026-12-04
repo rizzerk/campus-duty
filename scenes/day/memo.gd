@@ -107,7 +107,7 @@ func _rules_for(day: int) -> Array:
 	for rule: Dictionary in GameData.day(day)["rules"]:
 		today.append({ "text": UiKit.say(rule), "new": true })
 	var earlier: Array = []
-	for number in range(day - 1, int(GameData.json("days")["first_day"]) - 1, -1):
+	for number in range(day - 1, int(GameData.days()["first_day"]) - 1, -1):
 		for rule: Dictionary in GameData.day(number)["rules"]:
 			earlier.append({ "text": UiKit.say(rule), "new": false })
 	var room := PAPER_LINES - _lines(GameData.day(day)["intro"], INTRO_CHARS)
