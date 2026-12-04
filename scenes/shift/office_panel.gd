@@ -1,6 +1,6 @@
 class_name OfficePanel
 extends PanelContainer
-## Live status of the other offices and the three-seat hold bench.
+## Live status of the other offices and the hold bench (three seats, four with the folding chair).
 
 const BADGES := {
 	"open": ["OPEN", UiKit.OK],
@@ -32,7 +32,7 @@ func _ready() -> void:
 
 
 ## notes: office -> a short live note, like "Back at 11:00".
-func refresh(offices: Dictionary, bench: Array, notes: Dictionary = {}) -> void:
+func refresh(offices: Dictionary, bench: Array, notes: Dictionary = {}, seats: int = ShiftState.BENCH_SEATS) -> void:
 	UiKit.clear(_list)
 	for office: String in offices:
 		var entry := VBoxContainer.new()
@@ -51,7 +51,7 @@ func refresh(offices: Dictionary, bench: Array, notes: Dictionary = {}) -> void:
 			entry.add_child(UiKit.label(notes[office], 15, UiKit.MUTED))
 		_list.add_child(entry)
 	UiKit.clear(_bench)
-	for seat in ShiftState.BENCH_SEATS:
+	for seat in seats:
 		if seat < bench.size():
 			_bench.add_child(UiKit.portrait_frame(bench[seat]["portrait"], 56, UiKit.INK, Color("#9fd0e8"), 2))
 		else:

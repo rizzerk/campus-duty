@@ -79,6 +79,15 @@ if [ "$#" -eq 0 ]; then
 	else
 		echo "smoke freedom wall: PASS"
 	fi
+	# The Rewards pop-up (desk upgrades) open over the memo, with one already on the desk.
+	output=$("$GODOT" --headless --path . --quit-after 120 -- --day=4 --seed=42 --scene=memo --rewards --upgrades=barcode_scanner 2>&1)
+	if [ $? -ne 0 ] || echo "$output" | grep -Eq "$ERRORS" || ! echo "$output" | grep -q -- "-> memo"; then
+		echo "smoke rewards: FAIL"
+		echo "$output" | grep -E -A3 "$ERRORS" | head -40
+		status=1
+	else
+		echo "smoke rewards: PASS"
+	fi
 	# A shift as a phone shows it (--touch forces the touch controls in a debug build): Pause and
 	# Rulebook buttons in the top bar, no key names or key hints.
 	output=$("$GODOT" --headless --path . --quit-after "$FRAMES" -- --day=6 --seed=42 --touch 2>&1)

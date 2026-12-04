@@ -2,7 +2,8 @@ extends Control
 ## The Freedom Wall: after each day's report, 3 to 6 student posts about Window 3, picked by
 ## FreedomWall from what happened today. Bisaya first, English under it, and a reaction count.
 ## Regulars post under their own name and face. Enter, Space or the button goes on to the next
-## day, or to the end-of-season evaluation after the last one. Text lives in
+## day, or to the end-of-season evaluation after the last one. Before the last day a Rewards
+## button sits next to it. Text lives in
 ## data/freedom_wall.json.
 
 ## The green band with the title and the way on, then the cork board the posts are pinned to.
@@ -155,6 +156,7 @@ func _band(day: int) -> Control:
 	style.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 	band.add_theme_stylebox_override("panel", style)
 	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
 	band.add_child(row)
 	var head := VBoxContainer.new()
 	head.add_theme_constant_override("separation", 0)
@@ -177,6 +179,11 @@ func _band(day: int) -> Control:
 	_next.custom_minimum_size = Vector2(320, 60)
 	_next.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_next.pressed.connect(_continue)
+	# Rewards next to the way on, while there's still a shift to spend them on.
+	if not GameState.is_last_day():
+		var rewards := RewardsButton.make(self, Vector2(250, 60))
+		rewards.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(rewards)
 	row.add_child(_next)
 	return band
 

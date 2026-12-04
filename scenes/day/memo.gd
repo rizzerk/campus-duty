@@ -1,5 +1,6 @@
 extends Control
 ## F3: Ma'am Lorna's morning memo. Today's new rules are highlighted; earlier ones stay listed.
+## The Rewards button above Open Window 3 is the last chance to buy desk upgrades for today.
 
 const MAX_RULES := 6
 ## How much fits on the paper, in lines of text, and about how many characters make a line.
@@ -44,6 +45,7 @@ func _ready() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side.add_child(spacer)
+	side.add_child(RewardsButton.make(self))
 	var open := UiKit.button("Open Window 3", UiKit.GREEN, Color("#f3efe2"), 26)
 	open.custom_minimum_size.y = 64
 	open.pressed.connect(_start)

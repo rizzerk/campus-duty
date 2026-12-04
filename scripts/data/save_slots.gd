@@ -60,14 +60,14 @@ static func path(slot: int) -> String:
 
 
 ## What gets written: the season as plain JSON values, with the day numbers as text keys.
-static func pack(day: int, seed_value: int, results: Dictionary, saved_at: int) -> Dictionary:
+static func pack(day: int, seed_value: int, results: Dictionary, saved_at: int, upgrades: Array = []) -> Dictionary:
 	var saved := {}
 	for number: Variant in results:
 		saved[str(number)] = clean_summary(results[number])
-	return { "version": VERSION, "day": day, "seed": seed_value, "saved_at": saved_at, "results": saved }
+	return { "version": VERSION, "day": day, "seed": seed_value, "saved_at": saved_at, "results": saved, "upgrades": Upgrades.clean(upgrades, results) }
 
 
-## A parsed save file back as { day, seed, saved_at, results, complete }, with results keyed by day
+## A parsed save file back as { day, seed, saved_at, results, upgrades, complete }, with results keyed by day
 ## number like GameState.results. A season whose day was already played picks up at the next day;
 ## once the last day is played it is complete (it reopens on the evaluation). Returns {} when
 ## the data can't be a save: not a dictionary, a version this build doesn't know, or no
@@ -113,6 +113,8 @@ static func unpack(data: Variant) -> Dictionary:
 		"seed": seed_value,
 		"saved_at": saved_at if saved_at != null else 0,
 		"results": results,
+		# Older saves have none. Only known upgrades, each once, that the stars earned pay for.
+		"upgrades": Upgrades.clean(data.get("upgrades", []), results),
 		"complete": complete,
 	}
 

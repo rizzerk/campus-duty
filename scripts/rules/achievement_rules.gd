@@ -58,7 +58,7 @@ static func after_decision(history: Array, context: Dictionary = {}) -> Array:
 		earned.append("just_this_once")
 	if context.get("favor_offered", false) and entry["action"] != "favor" and entry["correct"]:
 		earned.append("not_today")
-	if int(context.get("bench", 0)) >= ShiftState.BENCH_SEATS:
+	if int(context.get("bench", 0)) >= int(context.get("bench_seats", ShiftState.BENCH_SEATS)):
 		earned.append("full_bench")
 	if routed_everywhere(history):
 		earned.append("right_office")

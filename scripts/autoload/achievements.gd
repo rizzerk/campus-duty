@@ -74,6 +74,7 @@ func record_decision(shift: ShiftState, student: Dictionary) -> void:
 	var context := {
 		"favor_offered": str(student.get("favor", "")) != "",
 		"bench": shift.bench.size(),
+		"bench_seats": shift.bench_seats(),
 	}
 	var deltas := AchievementRules.stat_deltas(entry)
 	for stat: String in deltas:

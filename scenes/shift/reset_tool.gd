@@ -2,7 +2,8 @@ class_name ResetTool
 extends Control
 ## S11: the ISMIS password reset. Type the student number, confirm two facts against the papers,
 ## then print a temporary password. The facts are the player's word: ticking one that isn't true
-## prints a password for the wrong person, and the call is judged that way.
+## prints a password for the wrong person, and the call is judged that way. With the barcode
+## scanner (a desk upgrade) the number is scanned off their ID card and looked up straight away.
 
 signal printed
 signal cancelled
@@ -15,12 +16,35 @@ var _print: Button
 var _found: bool = false
 
 
-static func open(parent: Control, student: Dictionary) -> ResetTool:
+static func open(parent: Control, student: Dictionary, scanner: bool = false) -> ResetTool:
 	var tool := ResetTool.new()
 	parent.add_child(tool)
 	tool.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	tool._build(student)
+	if scanner:
+		tool._scan()
 	return tool
+
+
+## The number printed on their ID card, or "" when they came without one (nothing to scan).
+static func scanned_number(student: Dictionary) -> String:
+	for paper: Dictionary in student.get("papers", []):
+		if paper.get("form", "") == "id_card":
+			return str(paper["fields"].get("id_number", ""))
+	return ""
+
+
+## The barcode scanner reads the ID card and looks the number up. Whatever the card says is what
+## gets typed, so a card that doesn't match the record still finds no account.
+func _scan() -> void:
+	var number := scanned_number(_student)
+	if number == "":
+		return
+	_number.text = number
+	_look_up(number)
+	# _build focuses the number box once laid out; let go of it after that, so the 1 and 2 keys
+	# tick the facts instead of typing into the box.
+	_number.release_focus.call_deferred()
 
 
 func _build(student: Dictionary) -> void:
