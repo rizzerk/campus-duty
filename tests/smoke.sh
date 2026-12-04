@@ -1,7 +1,7 @@
 #!/bin/sh
 # Boots each day's shift scene headless for a few hundred frames and fails on any script or
 # engine error. Catches scene bugs the unit tests can't see (missing nodes, bad connections).
-#   sh tests/smoke.sh          every day from first_day to last_day, then the evaluation per ending
+#   sh tests/smoke.sh          every day from first_day to last_day, a touch-screen shift, then the evaluation per ending
 #   sh tests/smoke.sh 6 7      only these days
 # Set GODOT if Godot isn't at the default macOS path. FRAMES sets how long each day runs.
 GODOT="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
@@ -77,6 +77,17 @@ if [ "$#" -eq 0 ]; then
 		status=1
 	else
 		echo "smoke freedom wall: PASS"
+	fi
+	# A shift as a phone shows it (--touch forces the touch controls in a debug build): Pause and
+	# Rulebook buttons in the top bar, no key names or key hints.
+	output=$("$GODOT" --headless --path . --quit-after "$FRAMES" -- --day=6 --seed=42 --touch 2>&1)
+	if [ $? -ne 0 ] || echo "$output" | grep -Eq "$ERRORS" || ! echo "$output" | grep -q "debug_jump: day 6 seed 42 -> window" \
+		|| ! echo "$output" | grep -q "touch_mode: forced on by --touch"; then
+		echo "smoke touch: FAIL"
+		echo "$output" | grep -E -A3 "$ERRORS" | head -40
+		status=1
+	else
+		echo "smoke touch: PASS"
 	fi
 	for ending in "kept:--accuracy=0.95 --integrity=99" \
 		"probation:--accuracy=0.8 --integrity=70 --failed=2 --regulars=mixed" \

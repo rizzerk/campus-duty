@@ -1,7 +1,8 @@
 class_name PauseMenu
 extends Control
-## S5: Esc pauses the shift. The clock stops; the player can resume, check the rulebook, restart
-## the day or quit.
+## S5: Esc pauses the shift (the Pause button or Back on a phone). The clock stops; the player can
+## resume, check the rulebook, restart the day, go back to the title (the shift isn't saved; the
+## day starts over from Continue) or quit.
 
 signal resumed
 
@@ -9,6 +10,9 @@ var _shift: ShiftState
 var _book: Rulebook
 var _motion_button: Button
 var _shake_button: Button
+## On a phone: the button waiting for its second tap, and every button's own label to go back to.
+var _armed: Button
+var _labels: Dictionary = {}
 
 
 static func open(parent: Control, shift: ShiftState) -> PauseMenu:
@@ -39,10 +43,22 @@ func _build(shift: ShiftState) -> void:
 	menu.add_child(list)
 	list.add_child(UiKit.label("PAUSED", 44, UiKit.GREEN))
 	list.add_child(UiKit.wrapped("The clock is stopped. The line is frozen mid-sigh.", 17, UiKit.MUTED))
-	for item: Array in [["Esc  Resume", _resume, UiKit.GREEN, Color("#f3efe2")], ["Tab  Rulebook", _open_rulebook, UiKit.PAPER, UiKit.INK], ["Restart day", _restart, UiKit.PAPER, UiKit.INK], ["Quit game", _quit, UiKit.PAPER, UiKit.INK]]:
+	# The last three end the shift. On a phone a stray thumb could hit one, so they ask for a second
+	# tap (like Delete on the save slots); a PC click acts at once, as before.
+	for item: Array in [["Esc  Resume", _resume, UiKit.GREEN, Color("#f3efe2"), ""], ["Tab  Rulebook", _open_rulebook, UiKit.PAPER, UiKit.INK, ""], ["Restart day", _restart, UiKit.PAPER, UiKit.INK, "Tap again to restart the day"], ["Back to title", _to_title, UiKit.PAPER, UiKit.INK, "Tap again to leave the shift"], ["Quit game", _quit, UiKit.PAPER, UiKit.INK, "Tap again to quit"]]:
 		var button := UiKit.button(item[0], item[2], item[3], 22)
-		button.pressed.connect(item[1])
+		if UiKit.touch_mode():
+			button.custom_minimum_size.y = 52
+		var action: Callable = item[1]
+		var confirm: String = item[4]
+		if confirm != "" and UiKit.touch_mode():
+			button.pressed.connect(_confirm_then.bind(button, confirm, action))
+		else:
+			button.pressed.connect(func() -> void:
+				_disarm()
+				action.call())
 		list.add_child(button)
+		_labels[button] = button.text
 	# Comfort settings, until the settings screen exists. They take effect at once and are saved.
 	Settings.ensure_loaded()
 	_motion_button = UiKit.button("", UiKit.PAPER, UiKit.INK, 20)
@@ -73,7 +89,7 @@ func _build(shift: ShiftState) -> void:
 	stars.filled = Scoring.projected(summary)
 	info.add_child(stars)
 	var rules: Array = GameData.day(shift.day)["rules"]
-	info.add_child(UiKit.wrapped("Today's new rule: %s" % rules[0]["text"], 16, UiKit.GOLD_DARK))
+	info.add_child(UiKit.wrapped("Today's new rule: %s" % UiKit.say(rules[0]), 16, UiKit.GOLD_DARK))
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -93,12 +109,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _toggle_motion() -> void:
+	_disarm()
 	Settings.reduced_motion = not Settings.reduced_motion
 	Settings.save_to()
 	_show_settings()
 
 
 func _toggle_shake() -> void:
+	_disarm()
 	Settings.screen_shake = not Settings.screen_shake
 	Settings.save_to()
 	_show_settings()
@@ -106,9 +124,9 @@ func _toggle_shake() -> void:
 
 ## Screen shake is greyed out while reduced motion is on, since reduced motion already stops it.
 func _show_settings() -> void:
-	_motion_button.text = "M  Reduced motion: %s" % ("On" if Settings.reduced_motion else "Off")
-	_shake_button.text = "S  Screen shake: Off (reduced motion)" if Settings.reduced_motion \
-			else "S  Screen shake: %s" % ("On" if Settings.screen_shake else "Off")
+	_motion_button.text = UiKit.keys("M  Reduced motion: %s" % ("On" if Settings.reduced_motion else "Off"))
+	_shake_button.text = UiKit.keys("S  Screen shake: Off (reduced motion)" if Settings.reduced_motion \
+			else "S  Screen shake: %s" % ("On" if Settings.screen_shake else "Off"))
 	_shake_button.disabled = Settings.reduced_motion
 
 
@@ -128,6 +146,30 @@ func _resume() -> void:
 func _restart() -> void:
 	get_tree().paused = false
 	GameState.go_to("memo")
+
+
+## First tap: the button asks to be tapped again. Second tap on the same button: it acts. Any other
+## button in between takes the question back.
+func _confirm_then(button: Button, question: String, action: Callable) -> void:
+	if _armed == button:
+		_disarm()
+		action.call()
+		return
+	_disarm()
+	_armed = button
+	button.text = question
+
+
+func _disarm() -> void:
+	if _armed != null and is_instance_valid(_armed):
+		_armed.text = _labels.get(_armed, _armed.text)
+	_armed = null
+
+
+## Leaves the shift for the title, say to hand the phone to the next player.
+func _to_title() -> void:
+	get_tree().paused = false
+	GameState.go_to("title")
 
 
 func _quit() -> void:

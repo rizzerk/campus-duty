@@ -4,8 +4,8 @@
 			"name": "Basics",
 			"entries": [
 				{ "day": 1, "title": "Nothing wrong?", "text": "Approve it, then hand the papers back." },
-				{ "day": 1, "title": "Pull up the record", "text": "Drag the student ID onto the ISMIS reader, or press S. No card? Type their number into the search box." },
-				{ "day": 1, "title": "Flagging", "text": "Click a field on the papers, then the same field on ISMIS. Flags are checked when you decide. False alarms cost patience." },
+				{ "day": 1, "title": "Pull up the record", "text": "Drag the student ID onto the ISMIS reader, or press S. No card? Type their number into the search box.", "text_touch": "Drag the student ID onto the ISMIS reader, or tap the reader. No card? Type their number into the search box." },
+				{ "day": 1, "title": "Flagging", "text": "Click a field on the papers, then the same field on ISMIS. Flags are checked when you decide. False alarms cost patience.", "text_touch": "Tap a field on the papers, then the same field on ISMIS. Flags are checked when you decide. False alarms cost patience." },
 				{ "day": 1, "title": "Wrong calls", "text": "Every wrong call costs patience. Turn someone away or send them off for nothing and they come back angrier. Twice, and they walk out." },
 				{ "day": 1, "title": "Priority", "text": "GRAD and PWD students can be called out of turn from the line." },
 				{ "day": 3, "title": "Short forms", "text": "Ma. for Maria, J. for Juan, BS IT for BSIT. These are fine. Don't flag them." },

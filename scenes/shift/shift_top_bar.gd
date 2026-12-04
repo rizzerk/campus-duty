@@ -2,7 +2,11 @@ class_name ShiftTopBar
 extends PanelContainer
 ## The green bar across the top of the window: day, clock, served, line and patience. Under a
 ## quarter of the starting patience, the bar beats like a heart. A run of right calls shows an
-## in-the-zone badge beside the counts.
+## in-the-zone badge beside the counts. On a touch screen, which has no Esc or Tab, the title
+## gives way to Pause and Rulebook buttons.
+
+signal pause_pressed
+signal rulebook_pressed
 
 ## Share of the starting patience under which the bar starts to beat.
 const LOW_PATIENCE := 0.25
@@ -35,7 +39,20 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 16)
 	add_child(row)
 	var info := GameData.day(GameState.day)
-	row.add_child(UiKit.label("REGISTRAR · WINDOW 3", 28, UiKit.GOLD))
+	if UiKit.touch_mode():
+		# As tall as the bar allows and apart, so a thumb doesn't hit the wrong one.
+		for item: Array in [["Pause", pause_pressed], ["Rulebook", rulebook_pressed]]:
+			var button := UiKit.button(item[0], UiKit.GOLD, UiKit.INK, 22)
+			button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			button.custom_minimum_size = Vector2(120, 56)
+			var pressed_signal: Signal = item[1]
+			button.pressed.connect(func() -> void: pressed_signal.emit())
+			row.add_child(button)
+			var gap := Control.new()
+			gap.custom_minimum_size.x = 8
+			row.add_child(gap)
+	else:
+		row.add_child(UiKit.label("REGISTRAR · WINDOW 3", 28, UiKit.GOLD))
 	row.add_child(UiKit.label("Day %d · %s" % [GameState.day, info["phase"]], 20, Color("#cfe0d6")))
 	row.add_child(_spacer())
 	_clock = UiKit.label("8:00 AM", 34, Color("#f3efe2"))

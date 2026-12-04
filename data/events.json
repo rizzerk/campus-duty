@@ -10,6 +10,17 @@
 		"triage_intro": "Ma'am Lorna: “See the PWD badge in the line above? Click a priority student's face (PWD or GRAD) in the line strip to call them to the front, and watch the live office statuses on the right.”",
 		"solo_practice": "Ma'am Lorna: “Ikaw na bahala sa nahabilin sa pila. Press Tab anytime for the SA Handbook—I'll be watching your stamps!”"
 	},
+	"_onboarding_touch_note": "The same Day 1 prompts for a touch screen (phones), which has no keys. Same keys as onboarding; a missing one falls back to onboarding.",
+	"onboarding_touch": {
+		"welcome": "Ma'am Lorna: “Maayong buntag! Welcome to Window 3. Start by tapping the card reader on the ISMIS screen (or dragging the Student ID onto it) to open ISMIS.”",
+		"after_scan_clean": "Ma'am Lorna: “Compare the paper checklist with the ISMIS Record tab. Every item is Attached and matches—tap Approve, then Hand back.”",
+		"missing_intro": "Ma'am Lorna: “Next student. Remember our goal: 90% weighted accuracy (hard calls like turn-aways count extra), 90% of the line served, and zero walkouts for 3 stars. Scan their ID (tap the reader) and check carefully.”",
+		"missing_after_scan": "Ma'am Lorna: “Look at Library clearance: 'Missing' on the paper, 'Required' in ISMIS. Tap Library clearance on both sides to flag the mismatch. (Real flags boost patience; false alarms cost patience!)”",
+		"missing_after_flag": "Ma'am Lorna: “Good catch! You can tap Ask to ask the student about a flag, or tap Turn away › Missing requirement, tick Library clearance, and tap Hand back.”",
+		"missing_after_ask": "Ma'am Lorna: “They admitted they forgot it. Now tap Turn away › Missing requirement, tick Library clearance, and tap Hand back. Wrong calls bring students back angry—twice and they walk out!”",
+		"triage_intro": "Ma'am Lorna: “See the PWD badge in the line above? Tap a priority student's face (PWD or GRAD) in the line strip to call them to the front, and watch the live office statuses on the right.”",
+		"solo_practice": "Ma'am Lorna: “Ikaw na bahala sa nahabilin sa pila. Tap Rulebook anytime for the SA Handbook—I'll be watching your stamps!”"
+	},
 	"bulletins": {
 		"2": {
 			"title": "Today's office bulletin",

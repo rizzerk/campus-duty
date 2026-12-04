@@ -27,6 +27,9 @@ const MOOD_SECONDS := 1.0
 ## Where Call next sits: on the empty desk, under "Waiting for the next student…".
 const CALL_NEXT_RECT := Rect2(141, 432, 260, 56)
 const CALL_NEXT_TIP := "Nobody is waiting. Skip ahead to the next student instead of waiting for them."
+const FAVOR_TIP := "Wave them through without the checks. Ma'am Lorna spot-checks at the end of the day."
+## A touch screen has no hover, so the favor button's tip shows as a banner when the student steps up.
+const FAVOR_BANNER := "This student may ask for a favor. Doing it skips the checks, and Ma'am Lorna spot-checks at the end of the day."
 ## How long after a wrong call's buzz a broken run's record scratch plays.
 const SCRATCH_DELAY := 0.13
 
@@ -73,15 +76,20 @@ var _zone_tier: int = 0
 ## Set by the decision being judged: it lost a run that had reached a tier, or reached a new tier.
 var _zone_lost: bool = false
 var _zone_rose: bool = false
+## Set when a phone sends the game to the background; the first frame back is skipped.
+var _back_from_background: bool = false
+## Call next's two labels, worked out once (it is refreshed every frame).
+var _call_next_text: String = ""
+var _close_window_text: String = ""
 
 
 func _ready() -> void:
 	Sfx.play_bgm("shift")
 	# A retried day keeps the shift music playing: start it plain again.
 	Sfx.set_bgm_layers(0, true)
-	# Loaded now so the first one doesn't hitch at the moment it plays.
-	Sfx.stream("pop")
-	Sfx.stream("record_scratch")
+	# Loaded now so none of them hitches the first time it plays (a few ms each on a cheap phone).
+	for id: String in Sfx.SOUND_IDS:
+		Sfx.stream(id)
 	_rng.seed = GameState.base_seed + GameState.day
 	_unlocked = GameState.unlocked_actions()
 	# The day report only flags what this shift unlocked.
@@ -115,6 +123,11 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if shift.ended:
 		return
+	# Back from the background with a menu open (no auto-pause then): the first frame's delta is
+	# the whole time away, which would jump the clock and drain patience. Skip it.
+	if _back_from_background:
+		_back_from_background = false
+		return
 	shift.tick(delta)
 	if shift.ended:
 		return
@@ -142,6 +155,15 @@ func _process(delta: float) -> void:
 		_call_left -= delta
 		if _call_left <= 0.0:
 			_call_next()
+
+
+## A phone sends the game to the background (a call, the Home button): it comes back paused, so
+## the line didn't seem to move while the player was away. Only phones and tablets send this.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED and shift != null:
+		_back_from_background = true
+		if _menu == null:
+			_open_pause()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -190,6 +212,13 @@ func _build() -> void:
 	_place(UiKit.desk(), Rect2(0, 168, 1280, 552))
 	_top_bar = ShiftTopBar.new()
 	_place(_top_bar, Rect2(0, 0, 1280, 64))
+	# Touch screens only: the top bar's Pause and Rulebook buttons stand in for Esc and Tab.
+	_top_bar.pause_pressed.connect(func() -> void:
+		if _menu == null:
+			_open_pause())
+	_top_bar.rulebook_pressed.connect(func() -> void:
+		if _menu == null:
+			_open_rulebook())
 	_line_strip = LineStrip.new()
 	_place(_line_strip, Rect2(24, 72, 1232, 96))
 	_line_strip.face_clicked.connect(_on_face_clicked)
@@ -206,6 +235,8 @@ func _build() -> void:
 	_ismis.scanned.connect(_on_id_scanned)
 	_offices = OfficePanel.new()
 	_place(_offices, Rect2(1024, 176, 232, 440))
+	# On a phone the ID search's number pad covers the offices panel while it's open.
+	_ismis.pad_area = _rects[_offices]
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 14)
 	_place(bar, Rect2(24, 632, 1232, 64))
@@ -217,7 +248,7 @@ func _build() -> void:
 		_buttons[action["id"]] = button
 	_favor_button = UiKit.button("6  Do the favor", UiKit.GOLD_DARK, Color.WHITE, 22)
 	_favor_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_favor_button.tooltip_text = "Wave them through without the checks. Ma'am Lorna spot-checks at the end of the day."
+	_favor_button.tooltip_text = FAVOR_TIP
 	_favor_button.pressed.connect(_on_action.bind("favor"))
 	bar.add_child(_favor_button)
 	_hand_back_button = UiKit.button("Space  Hand back", UiKit.GOLD, UiKit.INK, 22)
@@ -225,29 +256,35 @@ func _build() -> void:
 	_hand_back_button.size_flags_stretch_ratio = 1.3
 	_hand_back_button.pressed.connect(_hand_back)
 	bar.add_child(_hand_back_button)
-	_call_next_button = UiKit.button("N  Call next student", UiKit.GOLD, UiKit.INK, 22)
+	_call_next_text = UiKit.keys("N  Call next student")
+	_close_window_text = UiKit.keys("N  Close the window")
+	_call_next_button = UiKit.button(_call_next_text, UiKit.GOLD, UiKit.INK, 22)
 	_call_next_button.tooltip_text = CALL_NEXT_TIP
 	_call_next_button.pressed.connect(_skip_wait)
 	_call_next_button.visible = false
 	_place(_call_next_button, CALL_NEXT_RECT)
-	var hints := UiKit.label(_hint_text(), 15, UiKit.INK)
-	hints.modulate.a = 0.75
-	_place(hints, Rect2(24, 698, 1232, 20))
+	var hint_text := _hint_text()
+	if hint_text != "":
+		var hints := UiKit.label(hint_text, 15, UiKit.INK)
+		hints.modulate.a = 0.75
+		_place(hints, Rect2(24, 698, 1232, 20))
 	_update_buttons()
 	_fix_sizes.call_deferred()
 
 
 ## The strip under the stamps: the order to handle problems in (once students can have two),
-## and the keys for the rulebook and pause.
+## and the keys for the rulebook and pause. A touch screen has no keys, so it keeps only the order
+## ("" when there is nothing to show).
 func _hint_text() -> String:
 	var parts: Array = []
 	for number in range(int(GameData.json("days")["first_day"]), GameState.day + 1):
 		if int(GameData.day(number)["max_problems"]) > 1:
 			parts.append("Two problems? Turn away  ›  Send out  ›  Fix at the window")
 			break
-	parts.append("N  Call next")
-	parts.append("Tab  Rulebook")
-	parts.append("Esc  Pause")
+	if not UiKit.touch_mode():
+		parts.append("N  Call next")
+		parts.append("Tab  Rulebook")
+		parts.append("Esc  Pause")
 	return "     ·     ".join(parts)
 
 
@@ -291,7 +328,7 @@ func _refresh_call_next() -> void:
 	if wanted:
 		# Nothing comes before closing: pressing ends the day, so say so.
 		var closing := wait_end >= GameData.balance("shift_minutes")
-		var text := "N  Close the window" if closing else "N  Call next student"
+		var text := _close_window_text if closing else _call_next_text
 		if _call_next_button.text != text:
 			_call_next_button.text = text
 			_call_next_button.tooltip_text = "Nobody else is coming today. End the shift now." if closing else CALL_NEXT_TIP
@@ -327,9 +364,11 @@ func _call_next() -> void:
 	_student_panel.show_student(student)
 	_ismis.show_student(student)
 	_chatter.note_called(shift.minute)
-	var onboarding := ShiftEvents.onboarding_banner(student, "called")
+	var onboarding := ShiftEvents.onboarding_banner(student, "called", UiKit.touch_mode())
 	if onboarding != "":
 		_ismis.show_banner(onboarding, "")
+	elif UiKit.touch_mode() and student.get("favor", "") != "":
+		_ismis.show_banner(FAVOR_BANNER, "flag")
 	var mood: String = student.get("mood", "calm")
 	var trip: Dictionary = student.get("trip", {})
 	if trip.get("wrong", false):
@@ -369,7 +408,7 @@ func _on_face_clicked(index: int) -> void:
 func _on_id_scanned() -> void:
 	if shift.current.is_empty():
 		return
-	var onboarding := ShiftEvents.onboarding_banner(shift.current, "scanned")
+	var onboarding := ShiftEvents.onboarding_banner(shift.current, "scanned", UiKit.touch_mode())
 	if onboarding != "":
 		_ismis.show_banner(onboarding, "")
 
@@ -394,6 +433,8 @@ func _on_spot_inspected(inspection: Dictionary) -> void:
 func _on_action(action: String) -> void:
 	if shift.ended or shift.current.is_empty() or _react_left > 0.0 or _handing or _menu != null:
 		return
+	# Stamp menus and tools open over the window, so the ID search pad goes first.
+	_ismis.close_search_pad()
 	if action == "favor" and shift.current.get("favor", "") == "":
 		return
 	if action != "favor" and not _unlocked.has(action):
@@ -438,6 +479,7 @@ func _open_section_picker() -> void:
 func _open_pause() -> void:
 	if shift.ended or _handing:
 		return
+	_ismis.close_search_pad()
 	var menu := PauseMenu.open(self, shift)
 	_menu = menu
 	menu.resumed.connect(_on_menu_cancelled)
@@ -447,6 +489,7 @@ func _open_pause() -> void:
 func _open_rulebook() -> void:
 	if shift.ended:
 		return
+	_ismis.close_search_pad()
 	Sfx.play("paper_slide")
 	var book := Rulebook.open(self, shift.day)
 	_menu = book
@@ -558,7 +601,12 @@ func _set_pending(decision: Dictionary, text: String, color: Color) -> void:
 		Juice.punch(_stamp, 1.15 + 0.05 * zone, 0.12)
 		Juice.shake(_stamp, 4.0 + 1.5 * zone, 0.12)
 		Juice.hit_stop(self, 0.05 + 0.003 * zone)
-	_ismis.show_banner("Stamped %s. Hand the papers back (Space), or click the stamp to lift it off." % text, "")
+	if UiKit.touch_mode():
+		# No hover on a phone, so a favor stamp says what it risks (the button's tooltip on a PC).
+		var risk := " Ma'am Lorna spot-checks favors at the end of the day." if decision["action"] == "favor" else ""
+		_ismis.show_banner("Stamped %s. Tap Hand back, or tap the stamp to lift it off.%s" % [text, risk], "")
+	else:
+		_ismis.show_banner("Stamped %s. Hand the papers back (Space), or click the stamp to lift it off." % text, "")
 	_update_buttons()
 
 
@@ -584,7 +632,7 @@ func _hand_back() -> void:
 		return
 	if _pending.is_empty():
 		Sfx.play("wrong")
-		_ismis.show_banner("Stamp the papers first (keys 1 to 5).", "")
+		_ismis.show_banner("Stamp the papers first (the buttons along the bottom)." if UiKit.touch_mode() else "Stamp the papers first (keys 1 to 5).", "")
 		return
 	Sfx.play("paper_slide")
 	_handing = true
@@ -791,7 +839,7 @@ func _select(picked: Dictionary) -> void:
 		var other := "ISMIS screen" if picked["side"] == "paper" else "papers"
 		if picked["side"] == "paper" and not _ismis.is_scanned():
 			other = "ISMIS screen (scan the ID first)"
-		_ismis.show_banner("Now click the same field on the %s." % other, "")
+		_ismis.show_banner(UiKit.tap("Now click the same field on the %s." % other), "")
 		return
 	var paper: Dictionary = picked if picked["side"] == "paper" else _selection
 	var record: Dictionary = picked if picked["side"] == "record" else _selection
@@ -818,7 +866,7 @@ func _select(picked: Dictionary) -> void:
 	# Both flagged fields give a small pulse, like a pin going in (2%, so the paper barely moves).
 	_student_panel.pulse_field(paper["form"], paper["key"])
 	_ismis.pulse_field(record["key"], record.get("context", ""))
-	var onboarding_flag := ShiftEvents.onboarding_banner(shift.current, "flagged")
+	var onboarding_flag := ShiftEvents.onboarding_banner(shift.current, "flagged", UiKit.touch_mode())
 	_ismis.show_banner(onboarding_flag if onboarding_flag != "" else "Flagged · %s. It gets checked when you decide." % caption, "flag", true)
 
 
@@ -835,7 +883,7 @@ func _ask() -> void:
 	flag["asked"] = true
 	shift.ask()
 	_student_panel.say(_ask_line(shift.current, flag))
-	var onboarding_ask := ShiftEvents.onboarding_banner(shift.current, "asked")
+	var onboarding_ask := ShiftEvents.onboarding_banner(shift.current, "asked", UiKit.touch_mode())
 	_ismis.show_banner(onboarding_ask if onboarding_ask != "" else "You asked about %s. That took a few minutes." % _paper_caption(flag["paper"]), "")
 
 
@@ -978,6 +1026,7 @@ func _refresh_offices() -> void:
 
 ## Leaves the last verdict on screen for a moment, then the report, or S18 if the line gave up.
 func _on_shift_ended(reason: String) -> void:
+	_ismis.close_search_pad()
 	_top_bar.calm()
 	_bubble.dismiss()
 	_update_buttons()

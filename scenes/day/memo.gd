@@ -105,11 +105,11 @@ func _memo_body(day: int, info: Dictionary) -> Control:
 func _rules_for(day: int) -> Array:
 	var today: Array = []
 	for rule: Dictionary in GameData.day(day)["rules"]:
-		today.append({ "text": rule["text"], "new": true })
+		today.append({ "text": UiKit.say(rule), "new": true })
 	var earlier: Array = []
 	for number in range(day - 1, int(GameData.json("days")["first_day"]) - 1, -1):
 		for rule: Dictionary in GameData.day(number)["rules"]:
-			earlier.append({ "text": rule["text"], "new": false })
+			earlier.append({ "text": UiKit.say(rule), "new": false })
 	var room := PAPER_LINES - _lines(GameData.day(day)["intro"], INTRO_CHARS)
 	for rule: Dictionary in today:
 		room -= _rule_cost(rule["text"])
@@ -174,12 +174,21 @@ func _tips_card() -> Control:
 	list.add_theme_constant_override("separation", 4)
 	card.add_child(list)
 	list.add_child(UiKit.label("Day 1 · Onboarding with Ma'am Lorna", 24))
-	for tip: String in [
+	var tips := [
 		"Drag the student ID onto the ISMIS reader (or press S) to pull up their record.",
 		"Think something's off? Click the field on the paper, then the same field on ISMIS to flag it. Flags are checked when you decide, and false alarms cost patience.",
 		"Press A to ask the student about a flag. It takes a few minutes.",
 		"Stamp a decision (1 to Approve, 5 to Turn away), then hand the papers back with Space. Click a stamp to lift it off.",
-	]:
+	]
+	# A phone has no keys: the same steps with taps.
+	if UiKit.touch_mode():
+		tips = [
+			"Drag the student ID onto the ISMIS reader (or tap the reader) to pull up their record.",
+			"Think something's off? Tap the field on the paper, then the same field on ISMIS to flag it. Flags are checked when you decide, and false alarms cost patience.",
+			"Tap Ask to ask the student about a flag. It takes a few minutes.",
+			"Stamp a decision (Approve, Turn away and the other buttons along the bottom), then tap Hand back. Tap a stamp to lift it off.",
+		]
+	for tip: String in tips:
 		list.add_child(UiKit.wrapped(tip, 17, Color("#3a463e")))
 	return card
 

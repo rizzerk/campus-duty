@@ -20,7 +20,9 @@
 	"back": "Esc  Back",
 	"delete": "Del  Delete save",
 	"confirm_delete": "Del again to delete slot {slot}",
+	"confirm_delete_touch": "Tap again to delete slot {slot}",
 	"deleted": "Slot {slot} deleted",
 	"delete_failed": "Couldn't delete slot {slot}",
-	"keys": "1–{slots} choose · Enter play · Del delete · Esc back"
+	"keys": "1–{slots} choose · Enter play · Del delete · Esc back",
+	"keys_touch": ""
 }

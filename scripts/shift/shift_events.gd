@@ -56,11 +56,16 @@ static func _set_clearance_case(student: Dictionary, missing_keys: Array, step: 
 				paper["fields"][key] = "Missing" if missing_keys.has(key) else "Attached"
 
 
-## Ma'am Lorna's live coaching prompts during Day 1. Never returns anything on Day 2+.
-static func onboarding_banner(student: Dictionary, stage: String) -> String:
+## Ma'am Lorna's live coaching prompts during Day 1. Never returns anything on Day 2+. With touch,
+## the prompts that name keys come from onboarding_touch (taps instead of keys), falling back to
+## the keyboard prompt for any it doesn't have.
+static func onboarding_banner(student: Dictionary, stage: String, touch: bool = false) -> String:
 	if int(student.get("day", 0)) != 1:
 		return ""
-	var prompts: Dictionary = GameData.json("events")["onboarding"]
+	var events: Dictionary = GameData.json("events")
+	var prompts: Dictionary = events["onboarding"]
+	if touch:
+		prompts = prompts.merged(events.get("onboarding_touch", {}), true)
 	var step: String = student.get("onboarding_step", "practice")
 	match step:
 		"clean_approve":

@@ -34,6 +34,10 @@ var _scanned: bool = false
 var _loading: bool = false
 var _ask_button: Button
 var _search: LineEdit
+## The touch number pad for the ID search, while it's open.
+var _pad: NumberPad
+## Where that pad goes on the screen (the window gives it the offices panel). Empty: beside ISMIS.
+var pad_area := Rect2()
 
 
 func _ready() -> void:
@@ -148,7 +152,7 @@ func _load_record() -> void:
 		return
 	_loading = false
 	_scanned = true
-	show_banner(HINT, "")
+	show_banner(UiKit.tap(HINT), "")
 	_show_tab("Record")
 	scanned.emit()
 
@@ -246,6 +250,11 @@ func _make_search() -> Control:
 	_search.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 			_search.release_focus())
+	# No keyboard on a phone: tapping the box opens a number pad beside the screen instead.
+	if UiKit.touch_mode():
+		_search.virtual_keyboard_enabled = false
+		_search.focus_entered.connect(_open_pad)
+		_search.tree_exiting.connect(close_search_pad)
 	row.add_child(_search)
 	var go := Button.new()
 	go.text = "Search"
@@ -254,6 +263,26 @@ func _make_search() -> Control:
 	go.pressed.connect(func() -> void: search(_search.text))
 	row.add_child(go)
 	return row
+
+
+## The touch number pad for the ID search, beside the screen (over the offices panel). It goes away
+## after a search, on Close, or when the search box does (a new student, a scan).
+func _open_pad() -> void:
+	if _pad != null and is_instance_valid(_pad):
+		return
+	var area := pad_area if pad_area.has_area() else Rect2(get_global_rect().end.x + 14, get_global_rect().position.y, 232, 440)
+	# Keys as big as the area allows: 3 across, 4 down under the Close key (12 px padding, 8 px gaps).
+	var inner := area.size - Vector2(24, 24)
+	var key := Vector2(floorf((inner.x - 2 * NumberPad.GAP) / 3.0), floorf((inner.y - 52 - NumberPad.GAP - 3 * NumberPad.GAP) / 4.0))
+	_pad = NumberPad.attach(self, _search, area.position, true, Vector2(key.x, minf(key.y, NumberPad.KEY_SIZE.y)))
+
+
+## Closes the search pad, say when a menu, the rulebook or pause opens over the window: the pad
+## floats above everything, so left open it would catch taps meant for them.
+func close_search_pad() -> void:
+	if _pad != null and is_instance_valid(_pad):
+		_pad.close_pad()
+	_pad = null
 
 
 func _title(text: String) -> void:

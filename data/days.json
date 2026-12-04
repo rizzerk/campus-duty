@@ -10,9 +10,9 @@
 			"phase": "Prep week",
 			"intro": "Welcome to Window 3! Today is prep week—about 8 early clearance applicants are lined up so you can learn the ropes. I'll guide you through scanning IDs, flagging mismatches, approvals, and rejections.",
 			"rules": [
-				{ "text": "Scan the student ID (press S or drag it to the reader) to inspect their ISMIS record.", "new": true },
-				{ "text": "Click a mismatched field on the paper and on ISMIS to flag it. Everything complete? Approve (1).", "new": true },
-				{ "text": "Missing a clearance item? Turn away (5) and tick the exact items they need to bring.", "new": true }
+				{ "text": "Scan the student ID (press S or drag it to the reader) to inspect their ISMIS record.", "text_touch": "Scan the student ID (tap the card reader, or drag the ID onto it) to inspect their ISMIS record.", "new": true },
+				{ "text": "Click a mismatched field on the paper and on ISMIS to flag it. Everything complete? Approve (1).", "text_touch": "Tap a mismatched field on the paper and on ISMIS to flag it. Everything complete? Approve.", "new": true },
+				{ "text": "Missing a clearance item? Turn away (5) and tick the exact items they need to bring.", "text_touch": "Missing a clearance item? Turn away and tick the exact items they need to bring.", "new": true }
 			],
 			"students": 8,
 			"patience_mistake_penalty": 12,
@@ -28,7 +28,7 @@
 			"intro": "Good morning! Prep week is over—real enrollment starts today. Graduating seniors are filing their clearances, about 16 before noon. Keep the queue moving and watch for impatient faces.",
 			"rules": [
 				{ "text": "Graduating students need every clearance requirement attached. Missing one? Return the form with the exact list.", "new": true },
-				{ "text": "Impatient students (sweat drop, scowl) drain line patience twice as fast. Click GRAD or PWD faces in the line to call them early.", "new": true }
+				{ "text": "Impatient students (sweat drop, scowl) drain line patience twice as fast. Click GRAD or PWD faces in the line to call them early.", "text_touch": "Impatient students (sweat drop, scowl) drain line patience twice as fast. Tap GRAD or PWD faces in the line to call them early.", "new": true }
 			],
 			"students": 16,
 			"start_line": 6,
@@ -172,7 +172,7 @@
 			"intro": "Extension day, the last chance to adjust. Only two departments are on the list. Expect about 14 students.",
 			"departments": ["Dept. of Accountancy", "Dept. of Civil Engineering"],
 			"rules": [
-				{ "text": "Only Accountancy and Civil Engineering may add or enroll today. Check the Department in ISMIS. Anyone else? Turn away (5), then pick Wrong department.", "new": true }
+				{ "text": "Only Accountancy and Civil Engineering may add or enroll today. Check the Department in ISMIS. Anyone else? Turn away (5), then pick Wrong department.", "text_touch": "Only Accountancy and Civil Engineering may add or enroll today. Check the Department in ISMIS. Anyone else? Turn away, then pick Wrong department.", "new": true }
 			],
 			"students": 14,
 			"start_line": 6,
@@ -193,8 +193,8 @@
 			"phase": "Classes begin",
 			"intro": "Classes begin, and Window 3 takes tuition payments today. Count every peso. Expect about 14 students.",
 			"rules": [
-				{ "text": "Check the cash in the tray against the Amount due in ISMIS. Exact? Approve (1). Short? Turn away (5), then pick Short payment.", "new": true },
-				{ "text": "Paid too much? Fix (2) and give the exact change: the cash minus the Amount due.", "new": true }
+				{ "text": "Check the cash in the tray against the Amount due in ISMIS. Exact? Approve (1). Short? Turn away (5), then pick Short payment.", "text_touch": "Check the cash in the tray against the Amount due in ISMIS. Exact? Approve. Short? Turn away, then pick Short payment.", "new": true },
+				{ "text": "Paid too much? Fix (2) and give the exact change: the cash minus the Amount due.", "text_touch": "Paid too much? Fix and give the exact change: the cash minus the Amount due.", "new": true }
 			],
 			"students": 14,
 			"start_line": 6,

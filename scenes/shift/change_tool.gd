@@ -67,6 +67,9 @@ func _build(student: Dictionary) -> void:
 	_give.pressed.connect(_hand_over)
 	buttons.add_child(_give)
 	_give.disabled = true
+	# No keyboard on a phone: the number pad sits beside the card and types into the box.
+	if UiKit.touch_mode():
+		NumberPad.attach(self, _amount, Vector2(card.position.x + card.custom_minimum_size.x + 20, card.position.y))
 	_amount.grab_focus.call_deferred()
 
 

@@ -19,7 +19,8 @@ func _ready() -> void:
 	slot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stack.add_child(slot)
-	for line: Array in [["INSERT STUDENT ID", 20, UiKit.GREEN], ["Drag the ID card here, or press S", 15, UiKit.MUTED]]:
+	var how := "Drag the ID card here, or tap here" if UiKit.touch_mode() else "Drag the ID card here, or press S"
+	for line: Array in [["INSERT STUDENT ID", 20, UiKit.GREEN], [how, 15, UiKit.MUTED]]:
 		var text := UiKit.label(line[0], line[1], line[2], true)
 		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		text.mouse_filter = Control.MOUSE_FILTER_IGNORE
