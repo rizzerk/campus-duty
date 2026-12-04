@@ -46,7 +46,7 @@ func _ready() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer)
-	_hint = UiKit.wrapped(HINT, 16, UiKit.MUTED)
+	_hint = UiKit.wrapped(UiKit.tap(HINT), 16, UiKit.MUTED)
 	_hint.custom_minimum_size.x = 200
 	_hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_hint)
@@ -63,7 +63,7 @@ func _process(delta: float) -> void:
 	if _flash_left > 0.0:
 		_flash_left -= delta
 		if _flash_left <= 0.0:
-			_hint.text = HINT
+			_hint.text = UiKit.tap(HINT)
 			_hint.add_theme_color_override("font_color", UiKit.MUTED)
 	if _cheer_left > 0.0:
 		_cheer_left -= delta

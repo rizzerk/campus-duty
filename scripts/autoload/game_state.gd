@@ -129,6 +129,23 @@ func go_to(scene: String) -> void:
 	get_tree().call_deferred("change_scene_to_file", SCENES[scene])
 
 
+## A phone's Back button (or gesture) works like Esc on every screen: it pauses a shift, closes a
+## menu or goes back, and never quits the game (project.godot turns quit_on_go_back off).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		press_escape()
+
+
+## Sends one Esc press and release through the normal input path, as a keyboard would.
+static func press_escape() -> void:
+	for pressed: bool in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = KEY_ESCAPE
+		key.physical_keycode = KEY_ESCAPE
+		key.pressed = pressed
+		Input.parse_input_event(key)
+
+
 ## Debug builds only: `godot --path . -- --day=6 --seed=42 --scene=memo` starts straight at that
 ## day for playtesting. Returns true when it took over, so the splash can skip its intro.
 ## --day is required, even with --scene=evaluation (which plays out a made-up season, see

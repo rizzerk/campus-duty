@@ -66,7 +66,7 @@ func _build(day: int) -> void:
 	scroll.add_child(_content)
 	var today := UiKit.card(UiKit.GOLD_PALE, 10, 0, 3)
 	layout.add_child(today)
-	var today_rules: Array = GameData.day(day)["rules"].map(func(rule: Dictionary) -> String: return rule["text"])
+	var today_rules: Array = GameData.day(day)["rules"].map(func(rule: Dictionary) -> String: return UiKit.say(rule))
 	today.add_child(UiKit.wrapped("Today's new rule%s: %s" % ["" if today_rules.size() == 1 else "s", " ".join(today_rules)], 17))
 	var foot := HBoxContainer.new()
 	layout.add_child(foot)
@@ -101,7 +101,7 @@ func _show(index: int) -> void:
 		block.add_theme_constant_override("separation", 2)
 		var new_today: bool = int(entry["day"]) == _day
 		block.add_child(UiKit.label(entry["title"] + ("   NEW" if new_today else ""), 21, UiKit.RED if new_today else UiKit.INK))
-		block.add_child(UiKit.wrapped(entry["text"], 18, Color("#3a463e")))
+		block.add_child(UiKit.wrapped(UiKit.say(entry), 18, Color("#3a463e")))
 		_content.add_child(block)
 
 

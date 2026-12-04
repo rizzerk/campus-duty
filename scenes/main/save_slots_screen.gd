@@ -263,7 +263,7 @@ func _footer() -> HBoxContainer:
 	_back_button = UiKit.button(_text["back"], UiKit.PAPER, UiKit.INK, 22)
 	_back_button.pressed.connect(close_screen)
 	footer.add_child(_back_button)
-	var keys := UiKit.label(String(_text["keys"]).format({ "slots": SaveSlots.SLOTS }), 20, UiKit.MUTED)
+	var keys := UiKit.label(UiKit.say(_text, "keys").format({ "slots": SaveSlots.SLOTS }), 20, UiKit.MUTED)
 	keys.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	keys.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -346,7 +346,7 @@ func _delete() -> void:
 		return
 	if not _confirming:
 		_confirming = true
-		_delete_button.text = String(_text["confirm_delete"]).format({ "slot": _selected })
+		_delete_button.text = UiKit.say(_text, "confirm_delete").format({ "slot": _selected })
 		_restyle()
 		Sfx.play("alert")
 		Juice.punch(_delete_button, 1.08)
@@ -369,7 +369,7 @@ func _cancel_confirm() -> void:
 	if _confirm_timer != null:
 		_confirm_timer.stop()
 	if _delete_button != null:
-		_delete_button.text = _text["delete"]
+		_delete_button.text = UiKit.keys(_text["delete"])
 	if was_confirming and not _card_nodes.is_empty():
 		_restyle()
 

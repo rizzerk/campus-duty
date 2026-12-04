@@ -111,7 +111,7 @@ func _make_section_card(index: int) -> Control:
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rows.add_child(top)
 	var own: bool = section["code"] == _student["request"]["section"]
-	var code := UiKit.label("%d  %s%s" % [index + 1, section["code"], "  · their section" if own else ""], 19)
+	var code := UiKit.label(UiKit.keys("%d  %s%s" % [index + 1, section["code"], "  · their section" if own else ""]), 19)
 	code.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(code)
 	var seats := UiKit.label("", 16)
@@ -139,7 +139,7 @@ func _refresh_seats() -> void:
 	if _selected >= 0:
 		var picked: Dictionary = _sections[_selected]
 		var full := " (FULL)" if picked["seats"] <= 0 else ""
-		_enroll.text = _button_text(picked, full)
+		_enroll.text = UiKit.keys(_button_text(picked, full))
 
 
 func _select(index: int) -> void:
@@ -150,7 +150,7 @@ func _select(index: int) -> void:
 	_style_card(index)
 	var section: Dictionary = _sections[index]
 	_grid.show_preview(section["code"], section["slots"])
-	_enroll.text = _button_text(section, "")
+	_enroll.text = UiKit.keys(_button_text(section, ""))
 	_enroll.disabled = _is_theirs(index)
 
 

@@ -47,6 +47,61 @@ const BUTTON_SLICE := [6, 6, 9, 12]
 const SHADOW := 3
 ## The button face is drawn a little under white so its highlight survives tinting.
 const BUTTON_FACE := 240.0 / 255.0
+## A key name at the start of a label ("Esc  Back", "1  Approve": the key, then two spaces) or at
+## the end ("Close · Tab"). On a phone there is no keyboard, so touch_mode drops them.
+const KEY_PREFIX := "^(Esc|Tab|Enter|Space|Del|[0-9]|[A-Z]) {2,}"
+const KEY_SUFFIX := " · (Esc|Tab|Enter|Space)$"
+
+## 1 on a phone or tablet (or a debug run with --touch, to try the phone controls on a PC), 0 on a
+## PC, -1 until first asked. Tests set it directly.
+static var _touch: int = -1
+static var _key_prefix: RegEx = null
+static var _key_suffix: RegEx = null
+static var _click: RegEx = null
+static var _click_lower: RegEx = null
+
+
+## Is this a touch screen with no keyboard? Phones and tablets (Android and iOS), never a PC, so PC
+## play keeps its keys and hints exactly as they are. `godot --path . -- --touch` forces it in a
+## debug build.
+static func touch_mode() -> bool:
+	if _touch == -1:
+		var forced := OS.is_debug_build() and OS.get_cmdline_user_args().has("--touch")
+		_touch = 1 if OS.has_feature("mobile") or forced else 0
+		if forced:
+			# tests/smoke.sh looks for this line to know the touch controls were really on.
+			print("touch_mode: forced on by --touch")
+	return _touch == 1
+
+
+## Instructions say "tap" instead of "click" on a touch screen (the whole word only, so "clicked"
+## stays); unchanged on a PC.
+static func tap(text: String) -> String:
+	if not touch_mode():
+		return text
+	if _click == null:
+		_click = RegEx.create_from_string("\\bClick\\b")
+		_click_lower = RegEx.create_from_string("\\bclick\\b")
+	return _click_lower.sub(_click.sub(text, "Tap", true), "tap", true)
+
+
+## Text from data in its touch version on a touch screen: entry["<key>_touch"] when the data has
+## one (instructions that name keys or say "click"), otherwise entry[key]. Torcy adds a _touch
+## line next to any text that tells the player to press a key.
+static func say(entry: Dictionary, key: String = "text") -> String:
+	if touch_mode() and entry.has(key + "_touch"):
+		return str(entry[key + "_touch"])
+	return str(entry.get(key, ""))
+
+
+## A label without its key name on a touch screen; unchanged on a PC.
+static func keys(text: String) -> String:
+	if not touch_mode():
+		return text
+	if _key_prefix == null:
+		_key_prefix = RegEx.create_from_string(KEY_PREFIX)
+		_key_suffix = RegEx.create_from_string(KEY_SUFFIX)
+	return _key_suffix.sub(_key_prefix.sub(text, ""), "")
 
 
 ## Empties a container right away. queue_free alone leaves the old children in place until the end
@@ -148,9 +203,10 @@ static func _button_tint(color: Color) -> Color:
 	return Color(color.r / BUTTON_FACE, color.g / BUTTON_FACE, color.b / BUTTON_FACE, color.a)
 
 
+## A key name in the text ("Esc  Back") is dropped on a touch screen (see keys).
 static func button(text: String, bg: Color = PAPER, fg: Color = INK, size: int = 22) -> Button:
 	var node := Button.new()
-	node.text = text
+	node.text = keys(text)
 	node.focus_mode = Control.FOCUS_NONE
 	node.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	node.add_theme_font_size_override("font_size", size)

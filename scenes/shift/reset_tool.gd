@@ -55,7 +55,7 @@ func _build(student: Dictionary) -> void:
 	var find := UiKit.button("Find", UiKit.PAPER, UiKit.INK, 16)
 	find.pressed.connect(func() -> void: _look_up(_number.text))
 	row.add_child(find)
-	_status = UiKit.label("Type the number from their ID or admission slip, then Enter.", 16, UiKit.MUTED, true)
+	_status = UiKit.label("Type the number from their ID or admission slip, then %s." % _enter(), 16, UiKit.MUTED, true)
 	list.add_child(_status)
 	for i in 2:
 		var text: String = ["ID number matches the record", "Birthday matches the admission slip"][i]
@@ -64,7 +64,7 @@ func _build(student: Dictionary) -> void:
 		check.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var box := CheckMark.new(false, 26)
 		check.add_child(box)
-		check.add_child(UiKit.label("%d  %s" % [i + 1, text], 19))
+		check.add_child(UiKit.label(UiKit.keys("%d  %s" % [i + 1, text]), 19))
 		check.gui_input.connect(func(event: InputEvent) -> void:
 			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 				_toggle(i))
@@ -81,14 +81,22 @@ func _build(student: Dictionary) -> void:
 	_print.pressed.connect(_print_slip)
 	buttons.add_child(_print)
 	_update_print()
+	# No keyboard on a phone: the number pad sits beside the card and types into the box.
+	if UiKit.touch_mode():
+		NumberPad.attach(self, _number, Vector2(card.position.x + card.custom_minimum_size.x + 20, card.position.y))
 	_number.grab_focus.call_deferred()
+
+
+## What submits the number: Enter on a keyboard, OK on the touch number pad.
+static func _enter() -> String:
+	return "OK" if UiKit.touch_mode() else "Enter"
 
 
 ## Any edit means looking the number up again, so a match can't be swapped for another number.
 func _keep_digits(text: String) -> void:
 	if _found:
 		_found = false
-		_status.text = "Number changed. Press Enter to look it up again."
+		_status.text = "Number changed. %s to look it up again." % ("Tap OK" if UiKit.touch_mode() else "Press Enter")
 		_status.add_theme_color_override("font_color", UiKit.MUTED)
 		_update_print()
 	var digits := ""
