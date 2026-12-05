@@ -28,6 +28,7 @@ func _run() -> void:
 	_test_coverage()
 	_test_rulebook_and_wall()
 	_test_no_saves_no_achievements()
+	_test_memo_back_asks_twice()
 	GameData.use_season(GameData.FULL_SEASON)
 	_test_switching_back()
 	print("quick_season: %s" % ("PASS" if _failures == 0 else "%d FAILED" % _failures))
@@ -323,6 +324,18 @@ func _test_no_saves_no_achievements() -> void:
 	var save := SaveSlots.unpack(JSON.parse_string(JSON.stringify(SaveSlots.pack(8, 5, results, 1))))
 	_check(not save.is_empty() and int(save["day"]) == 8 and save["results"].size() == 7, "a full-season save reads whole during a Quick Season")
 	SaveSlots.directory = directory
+
+
+## The run isn't saved, so one Back on the memo (a stray Android Back gesture) only arms the button;
+## it takes a second press to leave for the title.
+func _test_memo_back_asks_twice() -> void:
+	var memo: Control = load("res://scenes/day/memo.tscn").instantiate()
+	root.add_child(memo)
+	memo._back()
+	_check(not memo._started and memo._back_armed, "one Back on a Quick Season memo doesn't leave the run")
+	_check(memo._back_button.text == "Leave run?", "the Back button asks before leaving")
+	root.remove_child(memo)
+	memo.free()
 
 
 ## Back on the full season, everything is as it was before the Quick Season was touched.

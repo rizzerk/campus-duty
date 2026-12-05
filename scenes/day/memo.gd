@@ -9,6 +9,10 @@ const RULE_CHARS := 56
 const INTRO_CHARS := 66
 
 var _started: bool = false
+## The Back button. In a Quick Season (never saved) the first Back only arms it, so a stray Back
+## gesture on a phone can't throw the run away; a second press leaves.
+var _back_button: Button
+var _back_armed: bool = false
 
 
 func _ready() -> void:
@@ -49,10 +53,10 @@ func _ready() -> void:
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 12)
 	side.add_child(actions)
-	var back := UiKit.button("Esc  Back", UiKit.PAPER, UiKit.INK, 22)
-	back.custom_minimum_size = Vector2(140, 64)
-	back.pressed.connect(_back)
-	actions.add_child(back)
+	_back_button = UiKit.button(UiKit.keys("Esc  Back"), UiKit.PAPER, UiKit.INK, 22)
+	_back_button.custom_minimum_size = Vector2(140, 64)
+	_back_button.pressed.connect(_back)
+	actions.add_child(_back_button)
 	var open := UiKit.button("Open Window 3", UiKit.GREEN, Color("#f3efe2"), 26)
 	open.custom_minimum_size.y = 64
 	open.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -79,10 +83,16 @@ func _start() -> void:
 
 
 ## Returns to the calendar in a full season, or to the title in a Quick Season (which has no calendar).
+## A Quick Season isn't saved, so leaving it asks for a second press first.
 func _back() -> void:
-	if not _started:
-		_started = true
-		GameState.go_to("title" if GameData.is_quick() else "calendar")
+	if _started:
+		return
+	if GameData.is_quick() and not _back_armed:
+		_back_armed = true
+		_back_button.text = "Leave run?"
+		return
+	_started = true
+	GameState.go_to("title" if GameData.is_quick() else "calendar")
 
 
 func _memo_body(day: int, info: Dictionary) -> Control:
