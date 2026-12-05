@@ -8,8 +8,7 @@ signal resumed
 
 var _shift: ShiftState
 var _book: Rulebook
-var _motion_button: Button
-var _shake_button: Button
+var _settings: SettingsScreen
 ## On a phone: the button waiting for its second tap, and every button's own label to go back to.
 var _armed: Button
 var _labels: Dictionary = {}
@@ -45,7 +44,7 @@ func _build(shift: ShiftState) -> void:
 	list.add_child(UiKit.wrapped("The clock is stopped. The line is frozen mid-sigh.", 17, UiKit.MUTED))
 	# The last three end the shift. On a phone a stray thumb could hit one, so they ask for a second
 	# tap (like Delete on the save slots); a PC click acts at once, as before.
-	for item: Array in [["Esc  Resume", _resume, UiKit.GREEN, Color("#f3efe2"), ""], ["Tab  Rulebook", _open_rulebook, UiKit.PAPER, UiKit.INK, ""], ["Restart day", _restart, UiKit.PAPER, UiKit.INK, "Tap again to restart the day"], ["Back to title", _to_title, UiKit.PAPER, UiKit.INK, "Tap again to leave the shift"], ["Quit game", _quit, UiKit.PAPER, UiKit.INK, "Tap again to quit"]]:
+	for item: Array in [["Esc  Resume", _resume, UiKit.GREEN, Color("#f3efe2"), ""], ["Tab  Rulebook", _open_rulebook, UiKit.PAPER, UiKit.INK, ""], ["Settings", _open_settings, UiKit.PAPER, UiKit.INK, ""], ["Restart day", _restart, UiKit.PAPER, UiKit.INK, "Tap again to restart the day"], ["Back to title", _to_title, UiKit.PAPER, UiKit.INK, "Tap again to leave the shift"], ["Quit game", _quit, UiKit.PAPER, UiKit.INK, "Tap again to quit"]]:
 		var button := UiKit.button(item[0], item[2], item[3], 22)
 		if UiKit.touch_mode():
 			button.custom_minimum_size.y = 52
@@ -59,15 +58,6 @@ func _build(shift: ShiftState) -> void:
 				action.call())
 		list.add_child(button)
 		_labels[button] = button.text
-	# Comfort settings, until the settings screen exists. They take effect at once and are saved.
-	Settings.ensure_loaded()
-	_motion_button = UiKit.button("", UiKit.PAPER, UiKit.INK, 20)
-	_motion_button.pressed.connect(_toggle_motion)
-	list.add_child(_motion_button)
-	_shake_button = UiKit.button("", UiKit.PAPER, UiKit.INK, 20)
-	_shake_button.pressed.connect(_toggle_shake)
-	list.add_child(_shake_button)
-	_show_settings()
 	var stats := UiKit.card(UiKit.CREAM, 22, 6)
 	stats.custom_minimum_size = Vector2(380, 0)
 	row.add_child(stats)
@@ -93,41 +83,20 @@ func _build(shift: ShiftState) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not (event is InputEventKey) or not event.pressed or event.echo or _book != null:
+	if not (event is InputEventKey) or not event.pressed or event.echo or _book != null or _settings != null:
 		return
 	get_viewport().set_input_as_handled()
 	if event.keycode == KEY_ESCAPE:
 		_resume()
 	elif event.keycode == KEY_TAB:
 		_open_rulebook()
-	elif event.keycode == KEY_M:
-		Sfx.play("click")
-		_toggle_motion()
-	elif event.keycode == KEY_S and not _shake_button.disabled:
-		Sfx.play("click")
-		_toggle_shake()
 
 
-func _toggle_motion() -> void:
-	_disarm()
-	Settings.reduced_motion = not Settings.reduced_motion
-	Settings.save_to()
-	_show_settings()
-
-
-func _toggle_shake() -> void:
-	_disarm()
-	Settings.screen_shake = not Settings.screen_shake
-	Settings.save_to()
-	_show_settings()
-
-
-## Screen shake is greyed out while reduced motion is on, since reduced motion already stops it.
-func _show_settings() -> void:
-	_motion_button.text = UiKit.keys("M  Reduced motion: %s" % ("On" if Settings.reduced_motion else "Off"))
-	_shake_button.text = UiKit.keys("S  Screen shake: Off (reduced motion)" if Settings.reduced_motion \
-			else "S  Screen shake: %s" % ("On" if Settings.screen_shake else "Off"))
-	_shake_button.disabled = Settings.reduced_motion
+func _open_settings() -> void:
+	if _settings != null:
+		return
+	_settings = SettingsScreen.open(self)
+	_settings.closed.connect(func() -> void: _settings = null)
 
 
 func _open_rulebook() -> void:

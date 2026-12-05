@@ -9,6 +9,10 @@ const RULE_CHARS := 56
 const INTRO_CHARS := 66
 
 var _started: bool = false
+## The Back button. In a Quick Season (never saved) the first Back only arms it, so a stray Back
+## gesture on a phone can't throw the run away; a second press leaves.
+var _back_button: Button
+var _back_armed: bool = false
 
 
 func _ready() -> void:
@@ -46,15 +50,28 @@ func _ready() -> void:
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side.add_child(spacer)
 	side.add_child(RewardsButton.make(self))
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 12)
+	side.add_child(actions)
+	_back_button = UiKit.button(UiKit.keys("Esc  Back"), UiKit.PAPER, UiKit.INK, 22)
+	_back_button.custom_minimum_size = Vector2(140, 64)
+	_back_button.pressed.connect(_back)
+	actions.add_child(_back_button)
 	var open := UiKit.button("Open Window 3", UiKit.GREEN, Color("#f3efe2"), 26)
 	open.custom_minimum_size.y = 64
+	open.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	open.pressed.connect(_start)
-	side.add_child(open)
+	actions.add_child(open)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+	if not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	if event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 		_start()
+	elif event.keycode == KEY_ESCAPE:
+		Sfx.play("click")
+		_back()
 
 
 ## Only once, so a double click or a held key can't start the shift twice.
@@ -63,6 +80,19 @@ func _start() -> void:
 		_started = true
 		Sfx.play("bell")
 		GameState.start_shift()
+
+
+## Returns to the calendar in a full season, or to the title in a Quick Season (which has no calendar).
+## A Quick Season isn't saved, so leaving it asks for a second press first.
+func _back() -> void:
+	if _started:
+		return
+	if GameData.is_quick() and not _back_armed:
+		_back_armed = true
+		_back_button.text = "Leave run?"
+		return
+	_started = true
+	GameState.go_to("title" if GameData.is_quick() else "calendar")
 
 
 func _memo_body(day: int, info: Dictionary) -> Control:

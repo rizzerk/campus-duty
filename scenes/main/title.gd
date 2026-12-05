@@ -7,7 +7,7 @@ extends Control
 ## data/title.json; the credits (CreditsScreen) open over the menu from data/credits.json.
 
 const SIGN := Rect2(240, 36, 800, 172)
-const MENU := Rect2(490, 236, 300, 0)
+const MENU := Rect2(490, 220, 300, 0)
 const DESK_TOP := 560
 ## Students waiting in two short lines either side of the menu, as x positions.
 const STUDENT_X := [36, 160, 284, 846, 970, 1094]
@@ -24,6 +24,7 @@ var _students: Array[Portrait] = []
 var _credits: CreditsScreen
 var _achievements: AchievementsScreen
 var _slots: SaveSlotsScreen
+var _settings: SettingsScreen
 var _menu: VBoxContainer
 ## The slot Continue loads, 0 when there's no usable save.
 var _continue_slot: int = 0
@@ -31,6 +32,7 @@ var _starting: bool = false
 
 
 func _ready() -> void:
+	Settings.ensure_loaded()
 	Sfx.play_bgm("menu")
 	_data = GameData.json("title")
 	_rng.randomize()
@@ -60,7 +62,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	# Ignore key repeats, so holding Enter from the splash can't skip ahead.
 	if not (event is InputEventKey) or not event.pressed or event.echo:
 		return
-	if _achievements != null or _slots != null or _credits != null:
+	if _achievements != null or _slots != null or _credits != null or _settings != null:
 		return
 	if event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 		Sfx.play("click")
@@ -105,7 +107,7 @@ func _start_in(slot: int) -> void:
 
 ## Only once, like the other ways out of the title.
 func _start_quick() -> void:
-	if not _starting and _slots == null and _achievements == null and _credits == null:
+	if not _starting and _slots == null and _achievements == null and _credits == null and _settings == null:
 		_starting = true
 		GameState.start_quick_season()
 
@@ -158,10 +160,10 @@ func _change_a_face() -> void:
 
 
 func _add_menu() -> void:
-	var card := UiKit.card(UiKit.CREAM, 18, 6)
+	var card := UiKit.card(UiKit.CREAM, 16, 6)
 	_place(card, MENU)
 	_menu = VBoxContainer.new()
-	_menu.add_theme_constant_override("separation", 10)
+	_menu.add_theme_constant_override("separation", 8)
 	card.add_child(_menu)
 	_fill_menu()
 
@@ -182,15 +184,15 @@ func _fill_menu() -> void:
 		[continue_text, UiKit.GREEN if can_continue else UiKit.PAPER, UiKit.PAPER if can_continue else UiKit.INK,
 				_continue if can_continue else Callable(), _data["continue_none"]],
 		[_data["new_season"], UiKit.GOLD if can_continue else UiKit.GREEN, UiKit.INK if can_continue else UiKit.PAPER, _open_slots, ""],
-		# In the disabled Settings button's place until the settings screen exists.
 		[_data["quick_season"], UiKit.GOLD, UiKit.INK, _start_quick, ""],
+		[_data["settings_label"], UiKit.PAPER, UiKit.INK, _open_settings, ""],
 		[_data["achievements_label"], UiKit.PAPER, UiKit.INK, _open_achievements, ""],
 		[_data["credits_label"], UiKit.PAPER, UiKit.INK, _open_credits, ""],
 		[_data["quit_label"], UiKit.PAPER, UiKit.INK, func() -> void: get_tree().quit(), ""],
 	]
 	for item: Array in items:
 		var button := UiKit.button(item[0], item[1], item[2], 24)
-		button.custom_minimum_size.y = 48
+		button.custom_minimum_size.y = 46
 		if item[3].is_valid():
 			button.pressed.connect(item[3])
 		else:
@@ -200,7 +202,7 @@ func _fill_menu() -> void:
 
 
 func _open_slots() -> void:
-	if _slots != null or _achievements != null or _credits != null or _starting:
+	if _slots != null or _achievements != null or _credits != null or _settings != null or _starting:
 		return
 	_slots = SaveSlotsScreen.open(self)
 	_slots.load_requested.connect(_load_slot)
@@ -210,15 +212,22 @@ func _open_slots() -> void:
 		_fill_menu())
 
 
+func _open_settings() -> void:
+	if _settings != null or _credits != null or _achievements != null or _slots != null or _starting:
+		return
+	_settings = SettingsScreen.open(self)
+	_settings.closed.connect(func() -> void: _settings = null)
+
+
 func _open_credits() -> void:
-	if _credits != null or _achievements != null or _slots != null:
+	if _credits != null or _achievements != null or _slots != null or _settings != null:
 		return
 	_credits = CreditsScreen.open(self)
 	_credits.closed.connect(func() -> void: _credits = null)
 
 
 func _open_achievements() -> void:
-	if _achievements != null or _credits != null or _slots != null:
+	if _achievements != null or _credits != null or _slots != null or _settings != null:
 		return
 	_achievements = AchievementsScreen.open(self)
 	_achievements.closed.connect(func() -> void: _achievements = null)

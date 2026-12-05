@@ -47,16 +47,25 @@ func _ready() -> void:
 	side.add_child(spacer)
 	side.add_child(RewardsButton.make(self))
 	var start := UiKit.button("Read today's memo", UiKit.GREEN, UiKit.PAPER, 26)
-	start.custom_minimum_size.y = 64
+	start.custom_minimum_size.y = 60
 	start.pressed.connect(_start)
 	side.add_child(start)
+	var back := UiKit.button("Esc  Back to title", UiKit.PAPER, UiKit.INK, 22)
+	back.custom_minimum_size.y = 52 if UiKit.touch_mode() else 46
+	back.pressed.connect(_back)
+	side.add_child(back)
 	if _today_cell != null:
 		_add_sparkles.call_deferred()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+	if not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	if event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 		_start()
+	elif event.keycode == KEY_ESCAPE:
+		Sfx.play("click")
+		_back()
 
 
 ## Only once, so a double click or a held key can't skip the memo.
@@ -65,6 +74,12 @@ func _start() -> void:
 		_started = true
 		Sfx.play("paper_slide")
 		GameState.go_to("memo")
+
+
+func _back() -> void:
+	if not _started:
+		_started = true
+		GameState.go_to("title")
 
 
 func _calendar() -> Control:
