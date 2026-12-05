@@ -14,6 +14,9 @@ export_credentials.cfg
 # macOS
 .DS_Store
 
+# Written for the length of a trailer recording only (trailer/scripts/record.sh removes it)
+/override.cfg
+
 # Local guidance for Claude Code, not shared
 CLAUDE.md
 .claude/
