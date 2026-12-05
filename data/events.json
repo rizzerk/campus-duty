@@ -302,7 +302,7 @@
 					"slot": 4,
 					"problem": ["missing_signature"],
 					"ceb": "Carlo (#104) na pud! Naa na koy ID karon, ha, bantay lang kon ang pirma na pud ni Engr. ang kulang.",
-					"en": "Carlo (#104) again! I actually brought my ID today—watch it be the adviser's signature that's off."
+					"en": "Carlo (#104) again! Got my ID today—bet it's the adviser's signature that's missing now."
 				}
 			}
 		},
@@ -328,7 +328,7 @@
 					"visit": ["enroll_subject"],
 					"course": ["ACC 211", "ACC 221"],
 					"ceb": "Mae (#118) balik! Gi-double check na nako akong prereqs sa Grades tab, kompleto gyud unta ni.",
-					"en": "Mae (#118) again! I double-checked my prereqs for the Grades tab—this should be in order."
+					"en": "Mae (#118) again! I double-checked my prereqs on the Grades tab—this should be in order."
 				},
 				"7": {
 					"slot": 6,
