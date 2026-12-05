@@ -6,10 +6,10 @@ import {Badge, GameClip, Text, Wall, box, fade, pop} from '../ui';
 export const ZONE = [0, BEAT * 2, BEAT * 4];
 export const MONTAGE = BEAT * 8;
 export const WALL_AT = MONTAGE + BEAT * 12;
-export const DAYS_AT = WALL_AT + BEAT * 5;
+export const DAYS_AT = WALL_AT + BEAT * 10;
 export const ENDINGS_AT = DAYS_AT + BEAT * 2;
 
-const CUTS = [108.5, 148, 112, 132, 52, 64];
+const CUTS = ['zsof_108_5', 'zsof_148', 'zsof_112', 'zsof_132', 'zsof_52', 'zsof_64'];
 const TOASTS = [
   ['streak_10', 'On a Roll'],
   ['section_wizard', 'Section Wizard'],
@@ -53,7 +53,7 @@ const Montage: React.FC = () => {
         {CUTS.map((c, i) => (
           <Sequence key={c} from={i * BEAT * 2} durationInFrames={BEAT * 2} layout="none">
             <div style={{transform: `rotate(${i % 2 ? 1.5 : -1.5}deg) scale(${1 + (f - i * BEAT * 2) / 3000})`}}>
-              <GameClip from={c} w={1160} zoom={1.15} />
+              <GameClip id={c} w={1160} zoom={1.15} />
             </div>
           </Sequence>
         ))}

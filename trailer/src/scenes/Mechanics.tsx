@@ -1,11 +1,11 @@
 import React from 'react';
-import {AbsoluteFill, Sequence, interpolate, useCurrentFrame} from 'remotion';
+import {AbsoluteFill, Easing, Sequence, interpolate, useCurrentFrame} from 'remotion';
 import {C, BEAT, MONO} from '../theme';
 import {Badge, GameClip, Portrait, Text, Wall, box, fade, pop} from '../ui';
 
-export const PANEL = 500;
+export const PANEL = BEAT * 16;
 
-const Frame: React.FC<{n: number; title: string; callout: string; line: string; clip: number; children: React.ReactNode}> = ({
+const Frame: React.FC<{n: number; title: string; callout: string; line: string; clip: string; children: React.ReactNode}> = ({
   n,
   title,
   callout,
@@ -29,7 +29,7 @@ const Frame: React.FC<{n: number; title: string; callout: string; line: string; 
           <Badge label={callout} size={46} />
         </div>
         <div style={{transform: `translateY(${(1 - pop(f, BEAT)) * 400}px)`}}>
-          <GameClip from={clip} w={620} label="IN GAME" />
+          <GameClip id={clip} w={620} label="IN GAME" />
         </div>
         <Text size={40} color={C.ink} style={{opacity: fade(f, BEAT * 3, BEAT * 4), lineHeight: 1.1}}>{line}</Text>
       </div>
@@ -100,12 +100,17 @@ const OFFICES = [
   {name: "DEAN'S OFFICE", status: () => 'OVERLOADS ONLY', color: C.gold},
 ];
 
+// Where the student sits: over the first bench seat, the portrait's lower part behind the bench.
+const SEAT = {x: 211, y: 440};
+
 const Offices: React.FC = () => {
   const f = useCurrentFrame();
-  const toOffice = interpolate(f, [BEAT * 2, BEAT * 5], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const back = interpolate(f, [BEAT * 7, BEAT * 10], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const x = 40 + toOffice * 360 - back * 360 + back * 120;
-  const y = 470 - toOffice * 330 + back * 0;
+  // The student walks up to Consultation, finds it on break, then takes the first bench seat
+  // (the bench is drawn over their legs, so they read as sitting on it).
+  const walk = [BEAT * 2, BEAT * 5, BEAT * 7, BEAT * 10];
+  const ease = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.inOut(Easing.cubic)} as const;
+  const x = interpolate(f, walk, [40, 400, 400, SEAT.x], ease);
+  const y = interpolate(f, walk, [330, 140, 140, SEAT.y], ease);
   const wasted = f > BEAT * 5 && f < BEAT * 7.5;
   const seated = f >= BEAT * 10;
   return (
@@ -209,17 +214,17 @@ const Favors: React.FC = () => {
 export const Mechanics: React.FC = () => (
   <AbsoluteFill>
     <Sequence durationInFrames={PANEL}>
-      <Frame n={1} title="PAPERS VS RECORD" callout="SPOT THE MISMATCH" clip={26} line="Fake signatures, failed prerequisites, short payments, the wrong birthday. It's all in the papers.">
+      <Frame n={1} title="PAPERS VS RECORD" callout="SPOT THE MISMATCH" clip="zsof_26" line="Fake signatures, failed prerequisites, short payments, the wrong birthday. It's all in the papers.">
         <Papers />
       </Frame>
     </Sequence>
     <Sequence from={PANEL} durationInFrames={PANEL}>
-      <Frame n={2} title="LIVE OFFICES & THE HOLD BENCH" callout="ROUTE IT RIGHT" clip={135.5} line="Offices open, close and go on break in real time. Send someone to an empty room and they come back angrier.">
+      <Frame n={2} title="LIVE OFFICES & THE HOLD BENCH" callout="ROUTE IT RIGHT" clip="zsof_135_5" line="Offices open, close and go on break in real time. Send someone to an empty room and they come back angrier.">
         <Offices />
       </Frame>
     </Sequence>
     <Sequence from={PANEL * 2} durationInFrames={PANEL}>
-      <Frame n={3} title="FAVORS & SPOT CHECKS" callout="SHE'S WATCHING" clip={188} line="Bending the rules is fast. Ma'am Lorna spot-checks your stamps every day.">
+      <Frame n={3} title="FAVORS & SPOT CHECKS" callout="SHE'S WATCHING" clip="zsof_188" line="Bending the rules is fast. Ma'am Lorna spot-checks your stamps every day.">
         <Favors />
       </Frame>
     </Sequence>

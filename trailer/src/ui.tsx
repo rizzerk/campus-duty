@@ -1,5 +1,5 @@
 import React from 'react';
-import {AbsoluteFill, Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {AbsoluteFill, Audio, Easing, Img, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import clipData from './clips.json';
 import {C, FONT, FPS} from './theme';
 
@@ -64,27 +64,96 @@ export const Portrait: React.FC<{name: string; size: number; style?: React.CSSPr
   <Img src={staticFile(`art/portraits/${name}.png`)} style={{width: size, height: size * 1.2, ...style}} />
 );
 
-const CLIP_FRAMES = Object.fromEntries(clipData.clips.map((c) => [c.from, Math.floor(c.secs * clipData.fps)]));
+// Each clip's frame rate (the file's default unless the clip says otherwise) and frame count.
+const CLIPS: Record<string, {fps: number; frames: number}> = Object.fromEntries(
+  clipData.clips.map((c: {id: string; secs: number; fps?: number}) => {
+    const fps = c.fps ?? clipData.fps;
+    return [c.id, {fps, frames: Math.floor(c.secs * fps)}];
+  }),
+);
 
-// A gameplay clip, shown from the JPEG frames scripts/clips.mjs cut for it (`from` is seconds into
-// the recording and must be listed in src/clips.json).
-export const GameClip: React.FC<{from: number; w: number; zoom?: number; origin?: string; label?: string}> = ({
-  from,
-  w,
-  zoom = 1,
-  origin = 'center',
-  label,
-}) => {
+// Where the camera looks in a clip: x and y are the point kept centred (0 to 1 across the
+// recording) and z the zoom (1 shows the whole window).
+export type Cam = {x: number; y: number; z: number};
+// A camera keyframe: the framing to reach at frame `at` of the clip.
+export type CamKey = Cam & {at: number};
+const WHOLE: Cam = {x: 0.5, y: 0.5, z: 1};
+
+// The framing at `frame`: eased between two framings over `length` frames, or along keyframes.
+const framing = (cam: [Cam, Cam] | CamKey[] | undefined, frame: number, length: number): Cam => {
+  const ease = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.inOut(Easing.cubic)} as const;
+  if (!cam) return WHOLE;
+  const keys: CamKey[] = 'at' in cam[0] ? (cam as CamKey[]) : [{...cam[0], at: 0}, {...cam[1], at: length}];
+  const next = keys.findIndex((k) => k.at > frame);
+  if (next === -1) return keys[keys.length - 1];
+  if (next === 0) return keys[0];
+  const a = keys[next - 1];
+  const b = keys[next];
+  const t = interpolate(frame, [a.at, b.at], [0, 1], ease);
+  return {x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t};
+};
+
+// A gameplay clip, shown from the JPEG frames scripts/clips.mjs cut for it (`id` must be listed in
+// src/clips.json). Framed by default; `bare` fills its box with no frame, for full-screen shots.
+// `cam` pans and zooms from the first framing to the second over `camDur` frames (the clip's
+// length by default), or along keyframes ({x, y, z, at}), and `sound` plays the clip's own game sound effects at that volume (from `soundFrom` frames in, so a
+// clip fading in over the same moment doesn't double it). `overlay` is drawn over the
+// picture and moves with the camera: an <svg> in the game's own 1280x720 layout coordinates.
+export const GameClip: React.FC<{
+  id: string;
+  w: number;
+  zoom?: number;
+  origin?: string;
+  label?: string;
+  bare?: boolean;
+  cam?: [Cam, Cam] | CamKey[];
+  camDur?: number;
+  sound?: number;
+  soundFrom?: number;
+  overlay?: React.ReactNode;
+}> = ({id, w, zoom = 1, origin = 'center', label, bare = false, cam, camDur, sound = 0, soundFrom = 0, overlay}) => {
   const frame = useCurrentFrame();
   const h = (w * 9) / 16;
-  const index = Math.min(CLIP_FRAMES[from] ?? 1, Math.floor((frame * clipData.fps) / FPS) + 1);
-  const src = staticFile(`clips/clip_${String(from).replace('.', '_')}/${String(index).padStart(4, '0')}.jpg`);
+  const {fps, frames: total} = CLIPS[id] ?? {fps: clipData.fps, frames: 1};
+  const index = Math.min(total, Math.floor((frame / FPS) * fps) + 1);
+  const src = staticFile(`clips/${id}/${String(index).padStart(4, '0')}.jpg`);
+  const length = camDur ?? Math.round((total / fps) * FPS);
+  const at = framing(cam, frame, length);
+  const z = at.z * zoom;
+  const fx = at.x;
+  const fy = at.y;
+  const left = Math.min(0, Math.max(w - w * z, w / 2 - fx * w * z));
+  const top = Math.min(0, Math.max(h - h * z, h / 2 - fy * h * z));
+  const picture = cam ? (
+    <>
+      <Img src={src} style={{position: 'absolute', left, top, width: w * z, height: h * z}} />
+      {overlay && (
+        <svg viewBox="0 0 1280 720" style={{position: 'absolute', left, top, width: w * z, height: h * z, overflow: 'visible'}}>
+          {overlay}
+        </svg>
+      )}
+    </>
+  ) : (
+    <Img src={src} style={{width: w, height: h, transform: `scale(${zoom})`, transformOrigin: origin}} />
+  );
+  const audio = sound > 0 && (
+    <Sequence from={soundFrom} layout="none">
+      <Audio src={staticFile(`clips/${id}.wav`)} volume={sound} trimBefore={soundFrom} />
+    </Sequence>
+  );
+  if (bare) {
+    return (
+      <div style={{width: w, height: h, overflow: 'hidden', position: 'relative'}}>
+        {picture}
+        {audio}
+      </div>
+    );
+  }
   return (
     <div style={{...box(C.ink, 10, C.ink, 12), width: w + 20, height: h + 20, overflow: 'hidden', position: 'relative'}}>
-      <div style={{width: w, height: h, overflow: 'hidden'}}>
-        <Img src={src} style={{width: w, height: h, transform: `scale(${zoom})`, transformOrigin: origin}} />
-      </div>
+      <div style={{width: w, height: h, overflow: 'hidden', position: 'relative'}}>{picture}</div>
       {label && <Badge label={label} size={26} color={C.red} fg={C.cream} style={{position: 'absolute', left: 18, top: 18}} />}
+      {audio}
     </div>
   );
 };

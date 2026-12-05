@@ -8,6 +8,8 @@ import {Mechanics} from './scenes/Mechanics';
 import {Escalation} from './scenes/Escalation';
 import {Outro} from './scenes/Outro';
 import {Soundtrack} from './Soundtrack';
+import {CutTrailer} from './cut/Trailer';
+import {CUT_TOTAL} from './cut/timeline';
 
 const Trailer: React.FC = () => {
   const {hook, loop, mech, esc, outro} = SCENES;
@@ -39,6 +41,11 @@ const Trailer: React.FC = () => {
   );
 };
 
+// PanelTrailer is the new cut on recorded footage (src/cut/). OriginalCut is the first cut
+// (src/scenes/), kept to compare against.
 export const Root: React.FC = () => (
-  <Composition id="PanelTrailer" component={Trailer} durationInFrames={TOTAL} fps={FPS} width={1920} height={1080} />
+  <>
+    <Composition id="PanelTrailer" component={CutTrailer} durationInFrames={CUT_TOTAL} fps={FPS} width={1920} height={1080} />
+    <Composition id="OriginalCut" component={Trailer} durationInFrames={TOTAL} fps={FPS} width={1920} height={1080} />
+  </>
 );

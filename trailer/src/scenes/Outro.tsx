@@ -36,12 +36,7 @@ export const Outro: React.FC<{dur: number}> = ({dur}) => {
             );
           })}
         </div>
-        <div style={{marginTop: 54, transform: `scale(${pop(f, BEAT * 3, 60, 9)})`}}>
-          <div style={{...box(C.gold, 6, C.ink, 10), padding: '16px 50px'}}>
-            <Text size={76}>PRESENTED TO THE PANEL</Text>
-          </div>
-        </div>
-        <Text size={36} color={C.muted} style={{marginTop: 34, opacity: fade(f, BEAT * 4, BEAT * 5)}}>
+        <Text size={36} color={C.muted} style={{marginTop: 54, opacity: fade(f, BEAT * 3, BEAT * 4)}}>
           A Game Development final project · University of San Carlos
         </Text>
       </AbsoluteFill>

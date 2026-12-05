@@ -27,13 +27,21 @@ export const sec = (s: number) => Math.round(s * FPS);
 
 export const SCENES = {
   hook: {from: 0, dur: sec(10)},
-  loop: {from: sec(10), dur: sec(20)},
-  mech: {from: sec(30), dur: sec(25)},
-  esc: {from: sec(55), dur: sec(15)},
+  loop: {from: sec(10), dur: sec(16)},
+  mech: {from: sec(26), dur: sec(24)},
+  esc: {from: sec(50), dur: sec(20)},
   outro: {from: sec(70), dur: sec(5)},
 };
 
 export const TOTAL = sec(75);
+
+// Every cut sits on the music's beat (120 BPM, so 30 frames). Fail the build if one drifts off it.
+export const onBeat = (frames: Record<string, number>) => {
+  for (const [name, at] of Object.entries(frames)) {
+    if (at % BEAT !== 0) throw new Error(`${name} (${at} frames) is not on the beat`);
+  }
+};
+onBeat(Object.fromEntries(Object.entries(SCENES).flatMap(([k, s]) => [[`${k}.from`, s.from], [`${k}.dur`, s.dur]])));
 
 export const FONT = 'Jersey, sans-serif';
 export const MONO = 'JBMono, monospace';

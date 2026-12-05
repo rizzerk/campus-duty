@@ -4,13 +4,13 @@ import {C, BEAT} from '../theme';
 import {Badge, GameClip, Text, Wall, box, fade, pop} from '../ui';
 
 const DAY = ['CALENDAR', 'MORNING MEMO', 'THE SHIFT', 'DAY REPORT', 'FREEDOM WALL'];
-const INTRO = BEAT * 8;
-const STEP = BEAT * 8;
+export const INTRO = BEAT * 8;
+export const STEP = BEAT * 6;
 const STEPS = [
-  {title: 'SCAN THE ID', sub: 'ISMIS pulls up their record', clip: 20.5, origin: '30% 70%'},
-  {title: 'CHECK THE PAPERS', sub: 'Every field against ISMIS', clip: 25.5, origin: '55% 50%'},
-  {title: 'DECIDE', sub: 'Fix · Route · Hold · Turn away', clip: 30, origin: '20% 65%'},
-  {title: 'NEXT!', sub: 'The line keeps moving', clip: 50, origin: '50% 40%'},
+  {title: 'SCAN THE ID', sub: 'ISMIS pulls up their record', clip: 'zsof_20_5', origin: '30% 70%'},
+  {title: 'CHECK THE PAPERS', sub: 'Every field against ISMIS', clip: 'zsof_25_5', origin: '55% 50%'},
+  {title: 'DECIDE', sub: 'Fix · Route · Hold · Turn away', clip: 'zsof_30', origin: '20% 65%'},
+  {title: 'NEXT!', sub: 'The line keeps moving', clip: 'zsof_50', origin: '50% 40%'},
 ];
 
 const DayLoop: React.FC = () => {
@@ -95,10 +95,10 @@ const Steps: React.FC = () => {
   );
 };
 
-const ClipZoom: React.FC<{clip: number; origin: string}> = ({clip, origin}) => {
+const ClipZoom: React.FC<{clip: string; origin: string}> = ({clip, origin}) => {
   const f = useCurrentFrame();
   const z = interpolate(f, [0, STEP], [1.02, 1.32]);
-  return <GameClip from={clip} w={1180} zoom={z} origin={origin} label="IN GAME" />;
+  return <GameClip id={clip} w={1180} zoom={z} origin={origin} label="IN GAME" />;
 };
 
 export const CoreLoop: React.FC = () => (

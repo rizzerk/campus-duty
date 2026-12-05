@@ -3,6 +3,7 @@ import {Audio, Sequence, interpolate, staticFile} from 'remotion';
 import {BEAT, SCENES, TOTAL} from './theme';
 import {PANEL} from './scenes/Mechanics';
 import {DAYS_AT, MONTAGE, WALL_AT, ZONE} from './scenes/Escalation';
+import {INTRO, STEP} from './scenes/CoreLoop';
 
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 const env = (f: number, inA: number, inB: number, outA: number, outB: number, v: number) =>
@@ -27,10 +28,10 @@ const HITS: [number, string, number?][] = [
   [TITLE_AT + 6, 'paper_slide'],
   [TITLE_AT + BEAT * 3, 'stamp', 1],
   ...[0, 1, 2, 3, 4].map((i): [number, string, number] => [loop.from + 8 + i * 18, 'pop', 0.5]),
-  [loop.from + BEAT * 8, 'scan'],
-  [loop.from + BEAT * 16, 'flag'],
-  [loop.from + BEAT * 24, 'stamp', 1],
-  [loop.from + BEAT * 32, 'bell'],
+  [loop.from + INTRO, 'scan'],
+  [loop.from + INTRO + STEP, 'flag'],
+  [loop.from + INTRO + STEP * 2, 'stamp', 1],
+  [loop.from + INTRO + STEP * 3, 'bell'],
   [mech.from + 6, 'paper_slide'],
   [mech.from + BEAT * 2, 'scan'],
   [mech.from + BEAT * 6, 'flag', 1],
@@ -49,7 +50,6 @@ const HITS: [number, string, number?][] = [
   [esc.from + DAYS_AT, 'paper_slide'],
   ...[0, 1, 2].map((i): [number, string, number] => [esc.from + DAYS_AT + BEAT * 2 + i * 12, 'stamp', 1]),
   [outro.from, 'bell'],
-  [outro.from + BEAT * 3, 'stamp', 1],
 ];
 
 export const Soundtrack: React.FC = () => (

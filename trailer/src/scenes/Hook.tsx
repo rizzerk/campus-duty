@@ -14,7 +14,8 @@ const TITLE_AT = BEAT * 11;
 
 export const Hook: React.FC = () => {
   const f = useCurrentFrame();
-  const lineX = interpolate(f, [0, TITLE_AT], [1920, -900], {extrapolateRight: 'clamp'});
+  // The line is already there on the first frame (16 faces, 3840 px), and keeps shuffling left.
+  const lineX = interpolate(f, [0, TITLE_AT], [0, -1900], {extrapolateRight: 'clamp'});
   const serving = Math.min(347, Math.floor(interpolate(f, [0, TITLE_AT], [1, 347], {extrapolateRight: 'clamp'}) ** 1));
   const titleIn = pop(f, TITLE_AT, 60, 9);
   const stamp = pop(f, TITLE_AT + BEAT * 3, 60, 14);
