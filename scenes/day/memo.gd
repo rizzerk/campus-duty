@@ -46,15 +46,28 @@ func _ready() -> void:
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side.add_child(spacer)
 	side.add_child(RewardsButton.make(self))
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 12)
+	side.add_child(actions)
+	var back := UiKit.button("Esc  Back", UiKit.PAPER, UiKit.INK, 22)
+	back.custom_minimum_size = Vector2(140, 64)
+	back.pressed.connect(_back)
+	actions.add_child(back)
 	var open := UiKit.button("Open Window 3", UiKit.GREEN, Color("#f3efe2"), 26)
 	open.custom_minimum_size.y = 64
+	open.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	open.pressed.connect(_start)
-	side.add_child(open)
+	actions.add_child(open)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+	if not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	if event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 		_start()
+	elif event.keycode == KEY_ESCAPE:
+		Sfx.play("click")
+		_back()
 
 
 ## Only once, so a double click or a held key can't start the shift twice.
@@ -63,6 +76,13 @@ func _start() -> void:
 		_started = true
 		Sfx.play("bell")
 		GameState.start_shift()
+
+
+## Returns to the calendar in a full season, or to the title in a Quick Season (which has no calendar).
+func _back() -> void:
+	if not _started:
+		_started = true
+		GameState.go_to("title" if GameData.is_quick() else "calendar")
 
 
 func _memo_body(day: int, info: Dictionary) -> Control:

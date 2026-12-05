@@ -43,6 +43,8 @@ const LAYER_FADE_OUT := 0.4
 const POOL_SIZE := 8
 
 static var muted: bool = false
+static var sfx_muted: bool = false
+static var bgm_muted: bool = false
 static var volume_db: float = 0.0
 static var bgm_volume_db: float = -8.0
 static var _streams: Dictionary = {}
@@ -51,6 +53,7 @@ static var _host: Node = null
 static var _players: Array[AudioStreamPlayer] = []
 static var _bgm_player: AudioStreamPlayer = null
 static var _current_bgm: String = ""
+static var _last_bgm: String = ""
 ## Stems of the current track that are on (0 = the plain track).
 static var _layers_on: int = 0
 static var _layer_tween: Tween = null
@@ -147,7 +150,7 @@ static func layers_on() -> int:
 ## pitch sets the base pitch (1.0 is as recorded), for a run of sounds that climb, like the
 ## report's stars; pitch_jitter adds a little randomness on top so repeats don't sound copied.
 static func play(id: String, pitch_jitter: float = 0.03, pitch: float = 1.0) -> void:
-	if muted or not SOUND_IDS.has(id) or DisplayServer.get_name() == "headless":
+	if muted or sfx_muted or not SOUND_IDS.has(id) or DisplayServer.get_name() == "headless":
 		return
 	var audio := stream(id)
 	if audio == null:
@@ -167,7 +170,10 @@ static func play(id: String, pitch_jitter: float = 0.03, pitch: float = 1.0) -> 
 
 
 static func play_bgm(id: String) -> void:
-	if muted or not BGM_IDS.has(id) or DisplayServer.get_name() == "headless":
+	if not BGM_IDS.has(id):
+		return
+	_last_bgm = id
+	if muted or bgm_muted or DisplayServer.get_name() == "headless":
 		return
 	_ensure_pool()
 	if _bgm_player == null or not is_instance_valid(_bgm_player):
@@ -198,8 +204,24 @@ static func play_bgm(id: String) -> void:
 static func stop_bgm() -> void:
 	set_bgm_layers(0, true)
 	_current_bgm = ""
+	_last_bgm = ""
 	if _bgm_player != null and is_instance_valid(_bgm_player) and _bgm_player.is_inside_tree():
 		_bgm_player.stop()
+
+
+## Applies live BGM volume and mute changes from Settings immediately.
+static func refresh_bgm() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if muted or bgm_muted:
+		if _bgm_player != null and is_instance_valid(_bgm_player) and _bgm_player.is_inside_tree():
+			_bgm_player.stop()
+		_current_bgm = ""
+		return
+	if _bgm_player != null and is_instance_valid(_bgm_player):
+		_bgm_player.volume_db = bgm_volume_db
+	if _current_bgm == "" and _last_bgm != "":
+		play_bgm(_last_bgm)
 
 
 static func _path(id: String) -> String:
