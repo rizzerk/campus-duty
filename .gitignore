@@ -11,9 +11,6 @@
 *.idsig
 export_credentials.cfg
 
-# Screen recordings of a run (the trailer cuts its clips from this), too big for git
-gameplay-campus-duty.mp4
-
 # macOS
 .DS_Store
 

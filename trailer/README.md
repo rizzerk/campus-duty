@@ -21,9 +21,8 @@ in `clips.json` and the same `from` on its `GameClip`.
 
 ## For Razel: tweaking it and adding narration
 
-- **What you need first:** the gameplay recording isn't in git (28 MB). Get
-  `gameplay-campus-duty.mp4` from Zsof, put it in the repo root, then run `npm install` and
-  `GODOT=... sh scripts/assets.sh` as above.
+- **What you need first:** the gameplay recording, `gameplay-campus-duty.mp4`, is in the repo
+  root. Run `npm install` and `GODOT=... sh scripts/assets.sh` as above.
 - **Timing:** every scene's start and length is in `SCENES` in `src/theme.ts` (60 fps, so
   `sec(10)` is 600 frames). One beat of the music is 30 frames; cuts sit on the beat.
 - **Text and layout:** each scene is one file in `src/scenes/`. `npm run studio` shows changes
